@@ -124,7 +124,8 @@ namespace Text_Adventure_Test
 
                         if (playerAttackTypes[weaponIndex] == AttackType.Single)
                         {
-                            TextSets.BackLine(30, 3);
+                            TextSets.BackLine(30, 5);
+                            Console.WriteLine($" > using: {playerAttackNames[weaponIndex]}");
                             Console.WriteLine("Which enemy?");
 
                             int enemyIndex = TextSets.ReadLineToString(enemyClasses, false);
@@ -142,7 +143,7 @@ namespace Text_Adventure_Test
                                 Console.WriteLine($"{enemyClasses[enemyIndex].shieldPoints} SP -> " +
                                     $"{enemyClasses[enemyIndex].shieldPoints - playerTotalDamage} SP");
 
-                                if (enemyClasses[enemyIndex].shieldPoints < 0)
+                                if (enemyClasses[enemyIndex].shieldPoints - playerTotalDamage < 0)
                                 {
                                     Console.WriteLine($"{enemyClasses[enemyIndex].health} HP -> " +
                                         $"{enemyClasses[enemyIndex].health + (enemyClasses[enemyIndex].shieldPoints - playerTotalDamage)} HP");
@@ -157,6 +158,7 @@ namespace Text_Adventure_Test
                             Console.WriteLine($"You dealt {playerTotalDamage} to all enemies!");
                             foreach (EnemyClass enemy in enemyClasses)
                             {
+                                Console.Write($"{enemy.name}: ");
                                 if (enemy.shieldPoints == 0)
                                 {
                                     Console.WriteLine($"{enemy.health} HP -> " +
@@ -167,7 +169,7 @@ namespace Text_Adventure_Test
                                     Console.WriteLine($"{enemy.shieldPoints} SP -> " +
                                         $"{enemy.shieldPoints - playerTotalDamage} SP");
 
-                                    if (enemy.shieldPoints < 0)
+                                    if (enemy.shieldPoints - playerTotalDamage < 0)
                                     {
                                         Console.WriteLine($"{enemy.health} HP -> " +
                                             $"{enemy.health + (enemy.shieldPoints - playerTotalDamage)} HP");
@@ -188,6 +190,8 @@ namespace Text_Adventure_Test
                             }
                         }
 
+                        Thread.Sleep(1000);
+
                         playerAttackCD[weaponIndex] = playerAttackCDSet[weaponIndex];
                     }
                     else if (input == "2")
@@ -195,7 +199,7 @@ namespace Text_Adventure_Test
                         int healAmount = rng.Next(5, 16);
                         Console.WriteLine("---------------------------------------------------------");
                         Console.WriteLine($"You heal for {healAmount} HP!");
-                        Console.WriteLine($"{player.health} -> {player.health + healAmount}");
+                        Console.WriteLine($"{player.health} HP -> {player.health + healAmount} HP");
                         player.Heal(healAmount);
                     }
                     else if (input == "3")
@@ -275,7 +279,7 @@ namespace Text_Adventure_Test
                         if (player.shieldPoints > 0)
                         {
                             Console.WriteLine($"{player.shieldPoints} SP -> {player.shieldPoints - enemyClasses[enemyIndex].damage} SP");
-                            if (player.shieldPoints < 0)
+                            if (player.shieldPoints - enemyClasses[enemyIndex].damage < 0)
                             {
                                 Console.WriteLine($"{player.health} HP -> {player.health + (player.shieldPoints - enemyClasses[enemyIndex].damage)} HP");
                             }
@@ -291,7 +295,7 @@ namespace Text_Adventure_Test
 
                         Console.WriteLine("---------------------------------------------------------");
                         Console.WriteLine($"{enemyClasses[enemyIndex].name} heals {healAmount} HP!");
-                        Console.WriteLine($"{enemyClasses[enemyIndex].health} -> {enemyClasses[enemyIndex].health + healAmount}");
+                        Console.WriteLine($"{enemyClasses[enemyIndex].health} HP -> {enemyClasses[enemyIndex].health + healAmount} HP");
 
                         enemyClasses[enemyIndex].Heal(healAmount);
                     }
@@ -310,20 +314,21 @@ namespace Text_Adventure_Test
 
                         Console.WriteLine("---------------------------------------------------------");
                         Console.WriteLine($"{enemyClasses[enemyTarget].name} heals {healAmount} HP!");
-                        Console.WriteLine($"{enemyClasses[enemyTarget].health} -> {enemyClasses[enemyTarget].health + healAmount}");
+                        Console.WriteLine($"{enemyClasses[enemyTarget].health} HP -> {enemyClasses[enemyTarget].health + healAmount} HP");
 
                         enemyClasses[enemyIndex].HealTeamate(enemyClasses[enemyTarget], healAmount);
                     }
                     else if (action == 3)
                     {
-                        int defenceAmount = rng.Next(10, 21);
+                        int shieldPointsAmount = rng.Next(10, 21);
                         Console.WriteLine($" > {enemyClasses[enemyIndex].name}'s turn");
                         Console.WriteLine($" > {enemyClasses[enemyIndex].name} defends");
 
                         Console.WriteLine("---------------------------------------------------------");
-                        Console.WriteLine($"{enemyClasses[enemyIndex].name} defends for {defenceAmount}!");
+                        Console.WriteLine($"{enemyClasses[enemyIndex].name} increases their SP by {shieldPointsAmount}!");
+                        Console.WriteLine($"{enemyClasses[enemyIndex].shieldPoints} SP -> {enemyClasses[enemyIndex].shieldPoints + shieldPointsAmount} SP");
 
-                        enemyClasses[enemyIndex].Defend(defenceAmount);
+                        enemyClasses[enemyIndex].Defend(shieldPointsAmount);
                     }
 
                     turnOrder++;
