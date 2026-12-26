@@ -74,13 +74,13 @@ namespace Text_Adventure_Test
             Console.WriteLine("=========================================================");
             Console.WriteLine("     STATS");
             Console.WriteLine("=========================================================");
-            Console.WriteLine($" Health: {player.health} + {player.defence} / 100, Damage: {player.damage}");
+            Console.WriteLine($" Health: {player.health} + {player.shieldPoints} SP / 100, Damage: {player.damage}");
             Console.WriteLine($" Attack Multiplier: {(decimal)player.attackMultiplier}x");
             Console.WriteLine("=========================================================");
             foreach (EnemyClass enemy in enemyClasses)
             {
                 Console.WriteLine($" {enemy.type} | \"{enemy.name}\"");
-                Console.WriteLine($" HP: {enemy.health} + {enemy.defence}");
+                Console.WriteLine($" HP: {enemy.health} + {enemy.shieldPoints} SP");
                 Console.WriteLine();
             }
 
@@ -105,88 +105,80 @@ namespace Text_Adventure_Test
                     string input = Console.ReadLine();
                     if (input == "1")
                     {
+                        TextSets.BackLine(20, 5);
                         for (int i = 0; i < playerAttackNames.Count; i++)
                         {
-                            Console.WriteLine($"{i + 1}. {playerAttackNames[i]} | {playerAttackCD[i]}");
+                            Console.WriteLine(playerAttackCD[i] == 0 ? 
+                                $"{i + 1}. {playerAttackNames[i]} | Available" : 
+                                $"{i + 1}. {playerAttackNames[i]} | {playerAttackCD[i]} turns left"
+                                );
                         }
-                        Console.WriteLine("What attack? \n input \'q\' to quit");
+                        Console.WriteLine("What attack? \nInput \'q\' to quit");
 
+                        int weaponIndex = TextSets.ReadLineToString(playerAttackNames, true);
 
-                        // Checks if input can be turned into an integer.
-                        // Then checks whether it is inside the List range.
-                        // e.g. 1 -> true   abc -> false
-                        bool isInt = false;
-                        do
-                        {
-                            input = Console.ReadLine();
-                            if (input == "q")
-                                break;
-
-                            isInt = TextSets.CheckIntParse(input);
-
-                            if (isInt && (Convert.ToInt32(input) > playerAttackNames.Count || Convert.ToInt32(input) - 1 < 0))
-                                isInt = false;
-
-                            if (isInt && playerAttackCD[Convert.ToInt32(input) - 1] != 0)
-                            {
-                                isInt = false;
-                                TextSets.BackLine(input.Length);
-                            }
-
-                            if (!isInt)
-                                TextSets.BackLine(input.Length);
-                        }
-                        while (!isInt);
-
-                        // Handles the case where the user inputs 'q' to quit the attack selection.
-                        if (!isInt)
-                        {
-                            TextSets.BackLine(20, 11);
+                        if (weaponIndex == -1)
                             continue;
-                        }
 
-                        int weaponIndex = Convert.ToInt32(input) - 1;
+                        int playerTotalDamage = Convert.ToInt32((decimal)player.damage * (decimal)player.attackMultiplier);
 
                         if (playerAttackTypes[weaponIndex] == AttackType.Single)
                         {
+                            TextSets.BackLine(30, 3);
                             Console.WriteLine("Which enemy?");
 
-                            isInt = false;
-                            do
-                            {
-                                input = Console.ReadLine();
+                            int enemyIndex = TextSets.ReadLineToString(enemyClasses, false);
 
-                                isInt = TextSets.CheckIntParse(input);
-
-                                if (isInt && (Convert.ToInt32(input) > enemyClasses.Count || Convert.ToInt32(input) - 1 < 0))
-                                    isInt = false;
-
-                                if (!isInt)
-                                    TextSets.BackLine(input.Length);
-                            }
-                            while (!isInt);
-
-                            int index = Convert.ToInt32(input) - 1;
-
-                            // Removes the enemy from the list when hp reaches below or at 0
                             Console.WriteLine("---------------------------------------------------------");
-                            Console.WriteLine($"You dealt {player.damage} to {enemyClasses[index].name}!");
-                            Console.WriteLine($"{enemyClasses[index].health} -> {enemyClasses[index].health - player.damage * player.attackMultiplier}");
+                            Console.WriteLine($"You dealt {playerTotalDamage} to {enemyClasses[enemyIndex].name}!");
 
-                            player.Attack(enemyClasses[index]);
+                            if (enemyClasses[enemyIndex].shieldPoints == 0)
+                            {
+                                Console.WriteLine($"{enemyClasses[enemyIndex].health} HP -> " +
+                                    $"{enemyClasses[enemyIndex].health - playerTotalDamage} HP");
+                            }
+                            else
+                            {
+                                Console.WriteLine($"{enemyClasses[enemyIndex].shieldPoints} SP -> " +
+                                    $"{enemyClasses[enemyIndex].shieldPoints - playerTotalDamage} SP");
+
+                                if (enemyClasses[enemyIndex].shieldPoints < 0)
+                                {
+                                    Console.WriteLine($"{enemyClasses[enemyIndex].health} HP -> " +
+                                        $"{enemyClasses[enemyIndex].health + (enemyClasses[enemyIndex].shieldPoints - playerTotalDamage)} HP");
+                                }
+                            }
+
+                            player.Attack(enemyClasses[enemyIndex]);
                         }
                         else if (playerAttackTypes[weaponIndex] == AttackType.Area)
                         {
                             Console.WriteLine("---------------------------------------------------------");
-                            Console.WriteLine($"You dealt {player.damage} to all enemies!");
+                            Console.WriteLine($"You dealt {playerTotalDamage} to all enemies!");
                             foreach (EnemyClass enemy in enemyClasses)
                             {
-                                Console.WriteLine($"{enemy.health} -> {enemy.health - player.damage * player.attackMultiplier}");
+                                if (enemy.shieldPoints == 0)
+                                {
+                                    Console.WriteLine($"{enemy.health} HP -> " +
+                                        $"{enemy.health - playerTotalDamage} HP");
+                                }
+                                else
+                                {
+                                    Console.WriteLine($"{enemy.shieldPoints} SP -> " +
+                                        $"{enemy.shieldPoints - playerTotalDamage} SP");
+
+                                    if (enemy.shieldPoints < 0)
+                                    {
+                                        Console.WriteLine($"{enemy.health} HP -> " +
+                                            $"{enemy.health + (enemy.shieldPoints - playerTotalDamage)} HP");
+                                    }
+                                }
 
                                 player.Attack(enemy);
                             }
                         }
 
+                        // Removes the enemy from the list when hp reaches below or at 0
                         for (int i = enemyClasses.Count - 1; i >= 0; i--)
                         {
                             if (enemyClasses[i].health <= 0)
@@ -208,11 +200,11 @@ namespace Text_Adventure_Test
                     }
                     else if (input == "3")
                     {
-                        int defenceAmount = rng.Next(10, 31);
+                        int shieldPointsAmount = rng.Next(10, 31);
                         Console.WriteLine("---------------------------------------------------------");
-                        Console.WriteLine($"Your defence increased by {defenceAmount}!");
-                        Console.WriteLine($"{player.defence} -> {player.defence + defenceAmount}");
-                        player.Defend(defenceAmount);
+                        Console.WriteLine($"Your SP increases by {shieldPointsAmount}!");
+                        Console.WriteLine($"{player.shieldPoints} SP -> {player.shieldPoints + shieldPointsAmount} SP");
+                        player.Defend(shieldPointsAmount);
                     }
                     else if (input == "4")
                     {
@@ -228,6 +220,10 @@ namespace Text_Adventure_Test
                     }
 
                     turnOrder++;
+
+                    Thread.Sleep(1000);
+
+                    TextSets.BackLineTo(0, 0);
                 }
                 else if (turnOrder <= enemyClasses.Count)
                 {
@@ -273,15 +269,15 @@ namespace Text_Adventure_Test
                         Console.WriteLine("---------------------------------------------------------");
                         Console.WriteLine($"{enemyClasses[enemyIndex].name} dealt {enemyClasses[enemyIndex].damage} to you!");
 
-                        if (player.defence == 0)
-                            Console.WriteLine($"{player.health} -> {player.health - enemyClasses[enemyIndex].damage}");
+                        if (player.shieldPoints == 0)
+                            Console.WriteLine($"{player.health} HP -> {player.health - enemyClasses[enemyIndex].damage} HP");
 
-                        if (player.defence > 0)
+                        if (player.shieldPoints > 0)
                         {
-                            Console.WriteLine($"{player.defence} -> {player.defence - enemyClasses[enemyIndex].damage}");
-                            if (player.defence < 0)
+                            Console.WriteLine($"{player.shieldPoints} SP -> {player.shieldPoints - enemyClasses[enemyIndex].damage} SP");
+                            if (player.shieldPoints < 0)
                             {
-                                Console.WriteLine($"{player.health} -> {player.health + (player.defence - enemyClasses[enemyIndex].damage)}");
+                                Console.WriteLine($"{player.health} HP -> {player.health + (player.shieldPoints - enemyClasses[enemyIndex].damage)} HP");
                             }
                         }
 
@@ -355,21 +351,22 @@ namespace Text_Adventure_Test
 
     class Class
     {
-        public int health, maxHealth, damage, defence;
+        public double attackMultiplier = 1;
+        public int health, maxHealth, damage, shieldPoints;
         public int damageTaken = 0;
 
         public void TakeDamage(int damage)
         {
-            if (defence == 0)
+            if (shieldPoints == 0)
                 health -= Math.Max(0, damage);
 
-            if (defence > 0)
+            if (shieldPoints > 0)
             {
-                defence -= damage;
-                if (defence < 0)
+                shieldPoints -= damage;
+                if (shieldPoints < 0)
                 {
-                    health += defence;
-                    defence = 0;
+                    health += shieldPoints;
+                    shieldPoints = 0;
                 }
             }
 
@@ -384,13 +381,17 @@ namespace Text_Adventure_Test
 
         public void Defend(int amount)
         {
-            defence += amount;
+            shieldPoints += amount;
+        }
+
+        public void Strengthen()
+        {
+            attackMultiplier += 0.2;
         }
     }
 
     class PlayerClass : Class
     {
-        public double attackMultiplier = 1;
         public PlayerClass(int health, int damage)
         {
             this.health = health;
@@ -400,12 +401,7 @@ namespace Text_Adventure_Test
 
         public void Attack(EnemyClass enemy)
         {
-            enemy.TakeDamage(Convert.ToInt32((decimal)damage * (decimal)attackMultiplier));
-        }
-
-        public void Strengthen()
-        {
-            attackMultiplier += 0.2;
+            enemy.TakeDamage(Convert.ToInt32(damage * (decimal)attackMultiplier));
         }
     }
 
