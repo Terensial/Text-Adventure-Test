@@ -46,8 +46,25 @@ namespace Text_Adventure_Test
                     type = "Boss";
                     break;
                 default:
-                    health = 100;
+                    health = 75;
                     damage = 5;
+                    type = "Normal";
+                    break;
+            }
+
+            EnemyClass enemy = new EnemyClass(health, damage, type, name);
+            enemyClasses.Add(enemy);
+        }
+        static void CreateEnemy(EnemyType enemyType, string name, int health, int damage)
+        {
+            string type;
+
+            switch (enemyType)
+            {
+                case EnemyType.Boss:
+                    type = "Boss";
+                    break;
+                default:
                     type = "Normal";
                     break;
             }
@@ -58,12 +75,13 @@ namespace Text_Adventure_Test
 
         static void Main(string[] args)
         {
-            CreateEnemy(EnemyType.Normal, "Normal Enemy");
-            CreateEnemy(EnemyType.Normal, "Normal Enemy");
-            CreateEnemy(EnemyType.Normal, "Normal Enemy");
+            EnemyType[] round1 = new EnemyType[] { EnemyType.Normal, EnemyType.Normal, EnemyType.Boss };
+            string[] round1Names = new string[] { "Peasant", "Peasant", "Thug" };
+            bool[] round1Overrides = new bool[] { false, false, true };
+            int[] round1HealthOverrides = new int[] { 0, 0, 150 };
+            int[] round1DamageOverrides = new int[] { 0, 0, 10 };
 
-            ShowStats();
-            Battle();
+            Battle(round1, round1Names, round1Overrides, round1HealthOverrides, round1DamageOverrides);
             ShowStats();
         }
 
@@ -74,7 +92,7 @@ namespace Text_Adventure_Test
             Console.WriteLine("=========================================================");
             Console.WriteLine("     STATS");
             Console.WriteLine("=========================================================");
-            Console.WriteLine($" Health: {player.health} + {player.shieldPoints} SP / 100, Damage: {player.damage}");
+            Console.WriteLine($" HP: {player.health} + {player.shieldPoints} SP / 100, Damage: {player.damage}");
             Console.WriteLine($" Attack Multiplier: {(decimal)player.attackMultiplier}x");
             Console.WriteLine("=========================================================");
             foreach (EnemyClass enemy in enemyClasses)
@@ -87,8 +105,23 @@ namespace Text_Adventure_Test
             Console.ForegroundColor = ConsoleColor.White;
         }
 
-        static void Battle()
+        static void Battle(EnemyType[] enemies, string[] names, bool[] overrides, int[] healthOverrides, int[] damageOverrides)
         {
+            // Create enemies based on the provided parameters
+            for (int i = 0; i < enemies.Length; i++)
+            {
+                if (overrides[i])
+                {
+                    CreateEnemy(enemies[i], names[i], healthOverrides[i], damageOverrides[i]);
+                }
+                else
+                {
+                    CreateEnemy(enemies[i], names[i]);
+                }
+            }
+
+            ShowStats();
+
             int turnOrder = 0;
 
             while (enemyClasses.Count > 0)
@@ -350,6 +383,10 @@ namespace Text_Adventure_Test
 
                 Thread.Sleep(1000);
             }
+
+            // Awards the player rewards based on the enemies defeated. This is a placeholder for future reward logic.
+            Console.WriteLine("You Win!");
+            Console.WriteLine("You have gained 100 Gold!");
         }
     }
 
@@ -397,6 +434,9 @@ namespace Text_Adventure_Test
 
     class PlayerClass : Class
     {
+        // 0 - Gold, 1 - Silver, 2 - Bronze. Conversion: 1 Gold = 100 Silver, 1 Silver = 100 Bronze
+        public int[] currency = new int[3]; 
+
         public PlayerClass(int health, int damage)
         {
             this.health = health;
