@@ -1,18 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Runtime.InteropServices;
-using System.Text;
 using System.Threading;
-using System.Threading.Tasks;
-using System.Xml.Linq;
-using static System.Net.Mime.MediaTypeNames;
 
 namespace Text_Adventure_Test
 {
     internal class Program
     {
-        enum EnemyType
+        public enum EnemyType
         {
             Normal,
             Boss
@@ -43,12 +37,12 @@ namespace Text_Adventure_Test
             switch (enemyType)
             {
                 case EnemyType.Boss:
-                    health = 1000;
-                    damage = 50;
+                    health = 200;
+                    damage = 20;
                     type = "Boss";
                     break;
                 default:
-                    health = 75;
+                    health = 50;
                     damage = 5;
                     type = "Normal";
                     break;
@@ -77,14 +71,22 @@ namespace Text_Adventure_Test
 
         static void Main(string[] args)
         {
-            EnemyType[] roundTypes = new EnemyType[] { EnemyType.Normal, EnemyType.Normal, EnemyType.Boss };
-            string[] roundNames = new string[] { "Peasant", "Peasant", "Thug" };
-            bool[] roundOverrides = new bool[] { false, false, true };
-            int[] roundHealthOverrides = new int[] { 0, 0, 150 };
-            int[] roundDamageOverrides = new int[] { 0, 0, 10 };
+            List<Rounds> allRounds = Rounds.GetAllRounds();
 
-            Battle(roundTypes, roundNames, roundOverrides, roundHealthOverrides, roundDamageOverrides);
-            ShowStats();
+            foreach (Rounds currentRound in allRounds)
+            {
+                round = currentRound.roundNumber;
+                Console.WriteLine($"=== STARTING ROUND {round} ===");
+
+                Battle(currentRound);
+
+                // Stop the game if the player died
+                if (player.health <= 0)
+                {
+                    Console.WriteLine("Game Over!");
+                    break;
+                }
+            }
         }
 
         static void ShowStats()
@@ -107,19 +109,17 @@ namespace Text_Adventure_Test
             Console.ForegroundColor = ConsoleColor.White;
         }
 
-        static void Battle(EnemyType[] enemies, string[] names, bool[] overrides, int[] healthOverrides, int[] damageOverrides)
+        static void Battle(Rounds currentRound)
         {
-            // Create enemies based on the provided parameters
-            for (int i = 0; i < enemies.Length; i++)
+            enemyClasses.Clear();
+
+            // Spawn enemies from the Rounds object
+            foreach (EnemySpawn spawn in currentRound.enemies)
             {
-                if (overrides[i])
-                {
-                    CreateEnemy(enemies[i], names[i], healthOverrides[i], damageOverrides[i]);
-                }
+                if (spawn.hasOverrides)
+                    CreateEnemy(spawn.type, spawn.name, spawn.healthOverride, spawn.damageOverride);
                 else
-                {
-                    CreateEnemy(enemies[i], names[i]);
-                }
+                    CreateEnemy(spawn.type, spawn.name);
             }
 
             ShowStats();
@@ -155,10 +155,11 @@ namespace Text_Adventure_Test
                         if (weaponIndex == -1)
                             continue;
 
-                        int playerTotalDamage = Convert.ToInt32((decimal)player.damage * (decimal)player.attackMultiplier);
 
                         if (playerAttackTypes[weaponIndex] == AttackType.Single)
                         {
+                            int playerTotalDamage = Convert.ToInt32(player.damage * player.attackMultiplier);
+
                             TextSets.BackLine(30, 5);
                             Console.WriteLine($" > using: {playerAttackNames[weaponIndex]}");
                             Console.WriteLine("Which enemy?");
@@ -189,6 +190,8 @@ namespace Text_Adventure_Test
                         }
                         else if (playerAttackTypes[weaponIndex] == AttackType.Area)
                         {
+                            int playerTotalDamage = Convert.ToInt32(player.damage / 1.5 * player.attackMultiplier);
+
                             Console.WriteLine("---------------------------------------------------------");
                             Console.WriteLine($"You dealt {playerTotalDamage} to all enemies!");
                             foreach (EnemyClass enemy in enemyClasses)
@@ -386,12 +389,15 @@ namespace Text_Adventure_Test
                 Thread.Sleep(1000);
             }
 
-            // Awards the player rewards based on the enemies defeated. This is a placeholder for future reward logic.
-            Console.WriteLine("You Win!");
-
-            
-
-            Console.WriteLine("You have gained 100 Gold!");
+            // Check if the player survived before giving rewards
+            if (player.health > 0)
+            {
+                Console.WriteLine("You Win!");
+                /*
+                player.currency[0] += currentRound.goldReward;
+                Console.WriteLine($"You have gained {currentRound.goldReward} Gold!");
+                */
+            }
         }
     }
 
