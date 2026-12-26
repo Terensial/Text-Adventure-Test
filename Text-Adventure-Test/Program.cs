@@ -28,7 +28,7 @@ namespace Text_Adventure_Test
         static List<EnemyClass> enemyClasses = new List<EnemyClass>();
         static PlayerClass player = new PlayerClass(100, 10);
 
-        static List<string> playerAttackNames = new List<string>() { "punch", "sweep" };
+        static List<string> playerAttackNames = new List<string>() { "Punch", "Sweep" };
         static List<int> playerAttackCD = new List<int>() { 0, 0 };
         static List<int> playerAttackCDSet = new List<int>() { 1, 3 };
         static List<AttackType> playerAttackTypes = new List<AttackType>() { AttackType.Single, AttackType.Area };
@@ -87,10 +87,10 @@ namespace Text_Adventure_Test
             Console.ForegroundColor = ConsoleColor.White;
         }
 
-        static int turnOrder = 0;
-
         static void Battle()
         {
+            int turnOrder = 0;
+
             while (enemyClasses.Count > 0)
             {
                 if (turnOrder == 0)
@@ -109,7 +109,8 @@ namespace Text_Adventure_Test
                         {
                             Console.WriteLine($"{i + 1}. {playerAttackNames[i]} | {playerAttackCD[i]}");
                         }
-                        Console.WriteLine("What attack?");
+                        Console.WriteLine("What attack? \n input \'q\' to quit");
+
 
                         // Checks if input can be turned into an integer.
                         // Then checks whether it is inside the List range.
@@ -118,10 +119,12 @@ namespace Text_Adventure_Test
                         do
                         {
                             input = Console.ReadLine();
+                            if (input == "q")
+                                break;
 
                             isInt = TextSets.CheckIntParse(input);
 
-                            if (isInt && Convert.ToInt32(input) > playerAttackNames.Count || Convert.ToInt32(input) - 1 < 0)
+                            if (isInt && (Convert.ToInt32(input) > playerAttackNames.Count || Convert.ToInt32(input) - 1 < 0))
                                 isInt = false;
 
                             if (isInt && playerAttackCD[Convert.ToInt32(input) - 1] != 0)
@@ -134,6 +137,13 @@ namespace Text_Adventure_Test
                                 TextSets.BackLine(input.Length);
                         }
                         while (!isInt);
+
+                        // Handles the case where the user inputs 'q' to quit the attack selection.
+                        if (!isInt)
+                        {
+                            TextSets.BackLine(20, 11);
+                            continue;
+                        }
 
                         int weaponIndex = Convert.ToInt32(input) - 1;
 
@@ -148,7 +158,7 @@ namespace Text_Adventure_Test
 
                                 isInt = TextSets.CheckIntParse(input);
 
-                                if (isInt && Convert.ToInt32(input) > enemyClasses.Count || Convert.ToInt32(input) - 1 < 0)
+                                if (isInt && (Convert.ToInt32(input) > enemyClasses.Count || Convert.ToInt32(input) - 1 < 0))
                                     isInt = false;
 
                                 if (!isInt)
@@ -207,8 +217,8 @@ namespace Text_Adventure_Test
                     else if (input == "4")
                     {
                         Console.WriteLine("---------------------------------------------------------");
-                        Console.WriteLine($"Your attack multiplier increased by 0.1!");
-                        Console.WriteLine($"{player.attackMultiplier} -> {player.attackMultiplier + 0.1}");
+                        Console.WriteLine($"Your attack multiplier increased by 0.2!");
+                        Console.WriteLine($"{player.attackMultiplier} -> {player.attackMultiplier + 0.2}");
                         player.Strengthen();
                     }
                     else
@@ -364,7 +374,6 @@ namespace Text_Adventure_Test
             }
 
             damageTaken = maxHealth - health;
-            Console.WriteLine(damageTaken);
         }
 
         public void Heal(int amount)
@@ -396,7 +405,7 @@ namespace Text_Adventure_Test
 
         public void Strengthen()
         {
-            attackMultiplier += 0.1;
+            attackMultiplier += 0.2;
         }
     }
 

@@ -19,12 +19,16 @@ namespace Text_Adventure_Test
         }
         public static void BackLine(int size, int backTrack)
         {
-            Console.CursorTop -= 1;
-            for (int i = 0; i < size; i++)
+            Console.CursorLeft = 0;
+            for (int h = 0; h < backTrack; h++)
             {
-                Console.Write(' ');
+                for (int i = 0; i < size; i++)
+                {
+                    Console.Write(' ');
+                }
+                Console.CursorTop -= 1;
+                Console.CursorLeft = 0;
             }
-            Console.CursorTop -= backTrack - 1;
             Console.CursorLeft = 0;
         }
 
