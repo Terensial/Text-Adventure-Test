@@ -33,6 +33,8 @@ namespace Text_Adventure_Test
         static List<int> playerAttackCDSet = new List<int>() { 1, 3 };
         static List<AttackType> playerAttackTypes = new List<AttackType>() { AttackType.Single, AttackType.Area };
 
+        static int round = 1;
+
         static void CreateEnemy(EnemyType enemyType, string name)
         {
             int health, damage;
@@ -75,13 +77,13 @@ namespace Text_Adventure_Test
 
         static void Main(string[] args)
         {
-            EnemyType[] round1 = new EnemyType[] { EnemyType.Normal, EnemyType.Normal, EnemyType.Boss };
-            string[] round1Names = new string[] { "Peasant", "Peasant", "Thug" };
-            bool[] round1Overrides = new bool[] { false, false, true };
-            int[] round1HealthOverrides = new int[] { 0, 0, 150 };
-            int[] round1DamageOverrides = new int[] { 0, 0, 10 };
+            EnemyType[] roundTypes = new EnemyType[] { EnemyType.Normal, EnemyType.Normal, EnemyType.Boss };
+            string[] roundNames = new string[] { "Peasant", "Peasant", "Thug" };
+            bool[] roundOverrides = new bool[] { false, false, true };
+            int[] roundHealthOverrides = new int[] { 0, 0, 150 };
+            int[] roundDamageOverrides = new int[] { 0, 0, 10 };
 
-            Battle(round1, round1Names, round1Overrides, round1HealthOverrides, round1DamageOverrides);
+            Battle(roundTypes, roundNames, roundOverrides, roundHealthOverrides, roundDamageOverrides);
             ShowStats();
         }
 
@@ -386,6 +388,9 @@ namespace Text_Adventure_Test
 
             // Awards the player rewards based on the enemies defeated. This is a placeholder for future reward logic.
             Console.WriteLine("You Win!");
+
+            
+
             Console.WriteLine("You have gained 100 Gold!");
         }
     }
