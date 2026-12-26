@@ -80,7 +80,6 @@ namespace Text_Adventure_Test
 
                 Battle(currentRound);
 
-                // Stop the game if the player died
                 if (player.health <= 0)
                 {
                     Console.WriteLine("Game Over!");
@@ -389,14 +388,31 @@ namespace Text_Adventure_Test
                 Thread.Sleep(1000);
             }
 
-            // Check if the player survived before giving rewards
             if (player.health > 0)
             {
                 Console.WriteLine("You Win!");
-                /*
+
                 player.currency[0] += currentRound.goldReward;
-                Console.WriteLine($"You have gained {currentRound.goldReward} Gold!");
-                */
+                player.currency[1] += currentRound.silverReward;
+                player.currency[2] += currentRound.copperReward;
+
+                if (player.currency[2] > 100)
+                {
+                    player.currency[1] += player.currency[2] / 100;
+                    player.currency[2] %= 100;
+                }
+                if (player.currency[1] > 100)
+                {
+                    player.currency[0] += player.currency[1] / 100;
+                    player.currency[1] %= 100;
+                }
+
+                if (currentRound.goldReward > 0)
+                    Console.WriteLine($"You have gained {currentRound.goldReward} Gold!");
+                if (currentRound.silverReward > 0)
+                    Console.WriteLine($"You have gained {currentRound.silverReward} Silver!");
+                if (currentRound.copperReward > 0)
+                    Console.WriteLine($"You have gained {currentRound.copperReward} Copper!");
             }
         }
     }
