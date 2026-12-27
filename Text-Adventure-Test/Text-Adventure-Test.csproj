@@ -46,6 +46,7 @@
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Rounds.cs" />
+    <Compile Include="TextScripts.cs" />
     <Compile Include="TextSets.cs" />
   </ItemGroup>
   <ItemGroup>

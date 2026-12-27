@@ -1,10 +1,15 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Runtime.InteropServices;
 using System.Threading;
 
 namespace Text_Adventure_Test
 {
+    public enum AttackType
+    {
+        Single,
+        Area
+    }
+
     internal class Program
     {
         public enum EnemyType
@@ -12,21 +17,18 @@ namespace Text_Adventure_Test
             Normal,
             Boss
         }
-        enum AttackType
+        enum PlayerClassType
         {
-            Single,
-            Area
+            Warrior,
+            Archer,
+            Mage
         }
 
         static Random rng = new Random();
 
         static List<EnemyClass> enemyClasses = new List<EnemyClass>();
-        static PlayerClass player = new PlayerClass(100, 10, new int[] { 10, 30 });
-
-        static List<string> playerAttackNames = new List<string>() { "Punch", "Sweep" };
-        static List<int> playerAttackCD = new List<int>() { 0, 0 };
-        static List<int> playerAttackCDSet = new List<int>() { 1, 3 };
-        static List<AttackType> playerAttackTypes = new List<AttackType>() { AttackType.Single, AttackType.Area };
+        static PlayerClass player = new PlayerClass(0, 0, new int[] { 0, 0 }, new int[] { 0, 0 });
+        // Template Stats HP, DMG, SP RANGE, HEALING RANGE
         static int[] upgrades = { 0, 0, 0, 0 }; // 0 - Damage, 1 - Health, 2 - Min Shield Point Gain, 3 - Max Shield Point Gain
 
         static int round = 1;
@@ -78,6 +80,9 @@ namespace Text_Adventure_Test
         {
             List<Rounds> allRounds = Rounds.GetAllRounds();
 
+            StartGame();
+            TextSets.BackLineTo(0, 0);
+
             foreach (Rounds currentRound in allRounds)
             {
                 round = currentRound.roundNumber;
@@ -97,14 +102,166 @@ namespace Text_Adventure_Test
             }
         }
 
+        static void StartGame()
+        {
+            Console.WriteLine("Welcome to the Text Adventure Game!");
+            Console.WriteLine("Press any key to continue...");
+            Console.ReadKey();
+            Console.Clear();
+
+            TextScripts.WriteSpeech("You have awoken in a deep void...");
+            Console.WriteLine("Press any key to continue...");
+            Console.ReadKey();
+            TextSets.BackLineTo(0, 1);
+
+            TextScripts.WriteSpeech("Pillars of light surround you...");
+            Console.WriteLine("Press any key to continue...");
+            Console.ReadKey();
+            TextSets.BackLineTo(0, 2);
+
+            TextScripts.WriteSpeech("What pillar do you approach?");
+            Console.WriteLine("1. Left Pillar");
+            Console.WriteLine("2. Middle Pillar");
+            Console.WriteLine("3. Right Pillar");
+            string choice = "";
+
+            bool isChosePath = false;
+
+            do
+            {
+                choice = Console.ReadKey().KeyChar.ToString();
+                Console.CursorLeft -= 1;
+                if (choice == "1")
+                {
+                    TextScripts.WriteSpeech("You approach the left pillar...");
+                    TextScripts.WriteSpeech("You see a sign at the base: \"Path of the Warrior.\"");
+                    TextScripts.WriteSpeech(" | HP: 120, DMG: 10, SP RANGE: 10 - 30, HEALING RANGE: 10 - 15 |");
+                    TextScripts.WriteSpeech("Do you want to proceed? (y/n)");
+
+                    choice = Console.ReadKey().KeyChar.ToString();
+                    Console.CursorLeft -= 1;
+                    switch(choice)
+                    {
+                        case "y":
+                            TextScripts.WriteSpeech("You proceed down the path of the Warrior...");
+                            CreatePlayer(PlayerClassType.Warrior);
+                            isChosePath = true;
+                            break;
+                        case "n":
+                            TextScripts.WriteSpeech("You decide to go back.");
+                            Thread.Sleep(1000);
+                            TextSets.BackLineTo(0, 6);
+                            continue;
+                        default:
+                            Console.WriteLine("Invalid choice. Please choose again.");
+                            Thread.Sleep(1000);
+                            TextSets.BackLine(50, 1);
+                            break;
+                    }
+                }
+                else if (choice == "2")
+                {
+                    TextScripts.WriteSpeech("You approach the middle pillar...");
+                    TextScripts.WriteSpeech("You see a sign at the base: \"Path of the Archer.\"");
+                    TextScripts.WriteSpeech(" | HP: 60, DMG: 20, SP RANGE: 20 - 40, HEALING RANGE: 10 - 25 |");
+                    TextScripts.WriteSpeech("Do you want to proceed? (y/n)");
+
+                    choice = Console.ReadKey().KeyChar.ToString();
+                    Console.CursorLeft -= 1;
+                    switch (choice)
+                    {
+                        case "y":
+                            TextScripts.WriteSpeech("You proceed down the path of the Archer...");
+                            CreatePlayer(PlayerClassType.Archer);
+                            isChosePath = true;
+                            break;
+                        case "n":
+                            TextScripts.WriteSpeech("You decide to go back.");
+                            Thread.Sleep(1000);
+                            TextSets.BackLineTo(0, 6);
+                            continue;
+                        default:
+                            Console.WriteLine("Invalid choice. Please choose again.");
+                            Thread.Sleep(1000);
+                            TextSets.BackLine(50, 1);
+                            break;
+                    }
+                }
+                else if (choice == "3")
+                {
+                    TextScripts.WriteSpeech("You approach the right pillar...");
+                    TextScripts.WriteSpeech("You see a sign at the base: \"Path of the Mage.\"");
+                    TextScripts.WriteSpeech(" | HP: 40, DMG: 30, SP RANGE: 0 - 50, HEALING RANGE: 0 - 35 |");
+                    TextScripts.WriteSpeech("Do you want to proceed? (y/n)");
+
+                    choice = Console.ReadKey().KeyChar.ToString();
+                    Console.CursorLeft -= 1;
+                    switch (choice)
+                    {
+                        case "y":
+                            TextScripts.WriteSpeech("You proceed down the path of the Mage...");
+                            CreatePlayer(PlayerClassType.Mage);
+                            isChosePath = true;
+                            break;
+                        case "n":
+                            TextScripts.WriteSpeech("You decide to go back.");
+                            Thread.Sleep(1000);
+                            TextSets.BackLineTo(0, 6);
+                            continue;
+                        default:
+                            Console.WriteLine("Invalid choice. Please choose again.");
+                            Thread.Sleep(1000);
+                            TextSets.BackLine(50, 1);
+                            break;
+                    }
+                }
+                else
+                {
+                    Console.WriteLine("Invalid choice. Please choose again.");
+                    TextSets.BackLine(50, 1);
+                }
+            }
+            while (!isChosePath);
+        }
+
+        static void CreatePlayer(PlayerClassType type)
+        {
+            switch (type)
+            {
+                case PlayerClassType.Warrior:
+                    player = new PlayerClass(120, 10, new int[] { 10, 30 }, new int[] { 10, 15 });
+                    player.AddAttacks(
+                        new List<string> { "Slash", "Cleave" },
+                        new List<int> { 1, 3 },
+                        new List<AttackType> { AttackType.Single, AttackType.Area });
+                    player.type = "Warrior";
+                    break;
+                case PlayerClassType.Archer:
+                    player = new PlayerClass(60, 20, new int[] { 20, 40 }, new int[] { 10, 20 });
+                    player.AddAttacks(
+                        new List<string> { "Arrow Shot", "Arrow Rain" },
+                        new List<int> { 1, 3 },
+                        new List<AttackType> { AttackType.Single, AttackType.Area });
+                    player.type = "Archer";
+                    break;
+                case PlayerClassType.Mage:
+                    player = new PlayerClass(40, 30, new int[] { 0, 50 }, new int[] { 0, 35 });
+                    player.AddAttacks(
+                        new List<string> { "Magic Missile", "Icicle Barrage" },
+                        new List<int> { 1, 3 },
+                        new List<AttackType> { AttackType.Single, AttackType.Area });
+                    player.type = "Mage";
+                    break;
+            }
+        }
+
         static void ResetPlayer()
         {
             player.shieldPoints = 0;
             player.attackMultiplier = 1;
 
-            playerAttackCD = new List<int>() { 0, 0 };
+            player.attackCD = new List<int>() { 0, 0 };
         }
-
         static void ShowStats()
         {
             Console.ForegroundColor = ConsoleColor.Green;
@@ -112,6 +269,7 @@ namespace Text_Adventure_Test
             Console.WriteLine("=========================================================");
             Console.WriteLine("     STATS");
             Console.WriteLine("=========================================================");
+            Console.WriteLine($" {player.type}");
             Console.WriteLine($" HP: {player.health} + {player.shieldPoints} SP / 100, Damage: {player.damage}");
             Console.WriteLine($" Attack Multiplier: {(decimal)player.attackMultiplier}x");
             Console.WriteLine($" SP Gain Range: {player.shieldPointRange[0]} - {player.shieldPointRange[1]}");
@@ -158,27 +316,27 @@ namespace Text_Adventure_Test
                     if (input == "1")
                     {
                         TextSets.BackLine(20, 5);
-                        for (int i = 0; i < playerAttackNames.Count; i++)
+                        for (int i = 0; i < player.attackNames.Count; i++)
                         {
-                            Console.WriteLine(playerAttackCD[i] == 0 ? 
-                                $"{i + 1}. {playerAttackNames[i]} | Available" : 
-                                $"{i + 1}. {playerAttackNames[i]} | {playerAttackCD[i]} turns left"
+                            Console.WriteLine(player.attackCD[i] == 0 ? 
+                                $"{i + 1}. {player.attackNames[i]} | Available" : 
+                                $"{i + 1}. {player.attackNames[i]} | {player.attackCD[i]} turns left"
                                 );
                         }
                         Console.WriteLine("What attack? \nInput \'q\' to quit");
 
-                        int weaponIndex = TextSets.ReadLineToInt(playerAttackNames, true);
+                        int weaponIndex = TextSets.ReadLineToInt(player.attackNames, true);
 
                         if (weaponIndex == -1)
                             continue;
 
-                        if (playerAttackTypes[weaponIndex] == AttackType.Single)
+                        if (player.attackTypes[weaponIndex] == AttackType.Single)
                         {
                             int playerTotalDamage = Convert.ToInt32(player.damage * player.attackMultiplier);
 
                             TextSets.BackLine(30, 5);
 
-                            Console.WriteLine($" > using: {playerAttackNames[weaponIndex]}");
+                            Console.WriteLine($" > using: {player.attackNames[weaponIndex]}");
 
                             int enemyIndex = 0;
 
@@ -210,7 +368,7 @@ namespace Text_Adventure_Test
 
                             player.Attack(enemyClasses[enemyIndex]);
                         }
-                        else if (playerAttackTypes[weaponIndex] == AttackType.Area)
+                        else if (player.attackTypes[weaponIndex] == AttackType.Area)
                         {
                             int playerTotalDamage = Convert.ToInt32(player.damage / 1.5 * player.attackMultiplier);
 
@@ -252,11 +410,11 @@ namespace Text_Adventure_Test
 
                         Thread.Sleep(1000);
 
-                        playerAttackCD[weaponIndex] = playerAttackCDSet[weaponIndex];
+                        player.attackCD[weaponIndex] = player.attackCDSet[weaponIndex];
                     }
                     else if (input == "2")
                     {
-                        int healAmount = rng.Next(5, 16);
+                        int healAmount = rng.Next(player.healingRange[0], player.healingRange[1] + 1);
                         Console.WriteLine("---------------------------------------------------------");
                         Console.WriteLine($"You heal for {healAmount} HP!");
                         Console.WriteLine($"{player.health} HP -> {player.health + healAmount} HP");
@@ -401,12 +559,12 @@ namespace Text_Adventure_Test
                     turnOrder = 0;
                     ShowStats();
 
-                    for(int i = 0; i < playerAttackCD.Count; i++)
+                    for(int i = 0; i < player.attackCD.Count; i++)
                     {
-                        if (playerAttackCD[i] == 0)
+                        if (player.attackCD[i] == 0)
                             continue;
 
-                        playerAttackCD[i]--;
+                        player.attackCD[i]--;
                     }
                 }
             }
@@ -517,7 +675,6 @@ namespace Text_Adventure_Test
 
             TextSets.BackLineTo(0, 0);
         }
-
         static string FormatCurrency(int totalCopper)
         {
             int gold = totalCopper / 10000;
@@ -531,7 +688,6 @@ namespace Text_Adventure_Test
 
             return result == "" ? " (Free)" : $"[{result}]";
         }
-
         static bool BuyUpgrade(
             string upgradeName,
             string statName,
@@ -657,14 +813,29 @@ namespace Text_Adventure_Test
     class PlayerClass : Class
     {
         // 0 - Gold, 1 - Silver, 2 - Bronze. Conversion: 1 Gold = 100 Silver, 1 Silver = 100 Bronze
-        public int currency = 0; 
+        public int currency = 0;
+        public int[] healingRange = { 0, 0 };
+        public List<string> attackNames = new List<string>();
+        public List<int> attackCD = new List<int>(), attackCDSet = new List<int>();
+        public List<AttackType> attackTypes = new List<AttackType>();
+        
+        public string type;
 
-        public PlayerClass(int health, int damage, int[] defenceRange)
+        public PlayerClass(int health, int damage, int[] defenceRange, int[] healingRange)
         {
             this.health = health;
             this.maxHealth = health;
             this.damage = damage;
             this.shieldPointRange = defenceRange;
+            this.healingRange = healingRange;
+        }
+
+        public void AddAttacks(List<string> name, List<int> cooldown, List<AttackType> type)
+        {
+            attackNames = name;
+            attackCD = cooldown;
+            attackCDSet = cooldown;
+            attackTypes = type;
         }
 
         public void Attack(EnemyClass enemy)
