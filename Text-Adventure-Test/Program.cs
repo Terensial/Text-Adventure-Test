@@ -15,19 +15,22 @@ namespace Text_Adventure_Test
         public enum EnemyType
         {
             Normal,
+            Healer,
             Boss
         }
         enum PlayerClassType
         {
             Warrior,
             Archer,
-            Mage
+            Mage,
+            Gambler
         }
         enum DifficultyType
         {
             Easy,
             Normal,
-            Hard
+            Hard,
+            Randomiser
         }
 
         static Random rng = new Random();
@@ -40,7 +43,7 @@ namespace Text_Adventure_Test
         static int round = 1;
         public static double difficultyMultiplier = 1.0; // 0.7 = Easy, 1.0 = Normal, 1.3 = Hard
         public static double rewardMultiplier = 1.0;
-
+        
         static void CreateEnemy(EnemyType enemyType, string name)
         {
             int health, damage;
@@ -163,6 +166,7 @@ namespace Text_Adventure_Test
         static void StartGame()
         {
             Console.WriteLine("Welcome to the Text Adventure Game!");
+            Console.WriteLine("Made by Terensial and hindered by TungTungTungIMSURE");
             Console.WriteLine("Press any key to continue...");
             Console.ReadKey(true);
             Console.Clear();
@@ -172,7 +176,7 @@ namespace Text_Adventure_Test
             Console.ReadKey(true);
             TextSets.BackLineTo(0, 1);
 
-            TextScripts.WriteSpeech("Pillars extending to the skies surround you...");
+            TextScripts.WriteSpeech("Pillars are extending into the skies surrounding you...");
             Console.WriteLine("Press any key to continue...");
             Console.ReadKey(true);
             TextSets.BackLineTo(0, 2);
@@ -181,6 +185,7 @@ namespace Text_Adventure_Test
             Console.WriteLine("1. Left Pillar");
             Console.WriteLine("2. Middle Pillar");
             Console.WriteLine("3. Right Pillar");
+            Console.WriteLine("4. Suspicous Pillar");
             string choice = "";
 
             bool isChosePath = false;
@@ -190,85 +195,63 @@ namespace Text_Adventure_Test
                 choice = Console.ReadKey(true).KeyChar.ToString();
                 if (choice == "1")
                 {
-                    TextScripts.WriteSpeech("You approach the left pillar...");
-                    TextScripts.WriteSpeech("You see a sign at the base: \"Path of the Warrior.\"");
-                    Console.WriteLine(" | HP: 120, DMG: 10, SP RANGE: 10 - 30, HEALING RANGE: 10 - 15 |");
+                    string pillarName = "Left Pillar";
+                    int maxHealth = 120;
+                    int baseDamage = 10;
+                    int[] shiledPointRange = new int[] { 10, 30 };
+                    int[] healingRange = new int[] { 10, 15 };
+                    
+                    TextScripts.WriteSpeech($"You approach the {pillarName}...");
+                    TextScripts.WriteSpeech($"You see a sign at the base: \"Path of the Mage.\"");
+                    Console.WriteLine($" | HP: {maxHealth}, DMG: {baseDamage}, SP RANGE: {shiledPointRange[0]} - {shiledPointRange[1]}, HEALING RANGE: {healingRange[0]} - {healingRange[1]} |");
                     Console.WriteLine("Do you want to proceed? (y/n)");
 
-                    choice = Console.ReadKey(true).KeyChar.ToString().ToLower();
-                    Console.CursorLeft = 0;
-                    switch (choice)
-                    {
-                        case "y":
-                            TextScripts.WriteSpeech("You proceed down the path of the Warrior...");
-                            CreatePlayer(PlayerClassType.Warrior);
-                            isChosePath = true;
-                            break;
-                        case "n":
-                            TextScripts.WriteSpeech("You decide to go back.");
-                            Thread.Sleep(1000);
-                            TextSets.BackLineTo(0, 6);
-                            continue;
-                        default:
-                            Console.WriteLine("Invalid choice. Please choose again.");
-                            Thread.Sleep(1000);
-                            TextSets.BackLineTo(0, 6);
-                            break;
-                    }
+                    isChosePath = PillarEncounter(PlayerClassType.Warrior, pillarName, maxHealth, baseDamage, shiledPointRange, healingRange);
                 }
                 else if (choice == "2")
                 {
-                    TextScripts.WriteSpeech("You approach the middle pillar...");
-                    TextScripts.WriteSpeech("You see a sign at the base: \"Path of the Archer.\"");
-                    Console.WriteLine(" | HP: 60, DMG: 20, SP RANGE: 20 - 40, HEALING RANGE: 10 - 25 |");
+                    string pillarName = "Middle Pillar";
+                    int maxHealth = 60;
+                    int baseDamage = 20;
+                    int[] shiledPointRange = new int[] { 20, 40 };
+                    int[] healingRange = new int[] { 10, 25 };
+
+                    TextScripts.WriteSpeech($"You approach the {pillarName}...");
+                    TextScripts.WriteSpeech($"You see a sign at the base: \"Path of the Mage.\"");
+                    Console.WriteLine($" | HP: {maxHealth}, DMG: {baseDamage}, SP RANGE: {shiledPointRange[0]} - {shiledPointRange[1]}, HEALING RANGE: {healingRange[0]} - {healingRange[1]} |");
                     Console.WriteLine("Do you want to proceed? (y/n)");
 
-                    choice = Console.ReadKey(true).KeyChar.ToString().ToLower();
-                    switch (choice)
-                    {
-                        case "y":
-                            TextScripts.WriteSpeech("You proceed down the path of the Archer...");
-                            CreatePlayer(PlayerClassType.Archer);
-                            isChosePath = true;
-                            break;
-                        case "n":
-                            TextScripts.WriteSpeech("You decide to go back.");
-                            Thread.Sleep(1000);
-                            TextSets.BackLineTo(0, 6);
-                            continue;
-                        default:
-                            Console.WriteLine("Invalid choice. Please choose again.");
-                            Thread.Sleep(1000);
-                            TextSets.BackLineTo(0, 6);
-                            break;
-                    }
+                    isChosePath = PillarEncounter(PlayerClassType.Archer, pillarName, maxHealth, baseDamage, shiledPointRange, healingRange);
                 }
                 else if (choice == "3")
                 {
-                    TextScripts.WriteSpeech("You approach the right pillar...");
-                    TextScripts.WriteSpeech("You see a sign at the base: \"Path of the Mage.\"");
-                    Console.WriteLine(" | HP: 40, DMG: 30, SP RANGE: 0 - 50, HEALING RANGE: 0 - 35 |");
+                    string pillarName = "Right Pillar";
+                    int maxHealth = 40;
+                    int baseDamage = 30;
+                    int[] shiledPointRange = new int[] { 0, 50 };
+                    int[] healingRange = new int[] { 0, 35 };
+
+                    TextScripts.WriteSpeech($"You approach the {pillarName}...");
+                    TextScripts.WriteSpeech($"You see a sign at the base: \"Path of the Mage.\"");
+                    Console.WriteLine($" | HP: {maxHealth}, DMG: {baseDamage}, SP RANGE: {shiledPointRange[0]} - {shiledPointRange[1]}, HEALING RANGE: {healingRange[0]} - {healingRange[1]} |");
                     Console.WriteLine("Do you want to proceed? (y/n)");
 
-                    choice = Console.ReadKey(true).KeyChar.ToString().ToLower();
-                    switch (choice)
-                    {
-                        case "y":
-                            TextScripts.WriteSpeech("You proceed down the path of the Mage...");
-                            CreatePlayer(PlayerClassType.Mage);
-                            isChosePath = true;
-                            break;
-                        case "n":
-                            TextScripts.WriteSpeech("You decide to go back.");
-                            Thread.Sleep(1000);
-                            TextSets.BackLineTo(0, 6);
-                            continue;
-                        default:
-                            Console.WriteLine("Invalid choice. Please choose again.");
-                            Thread.Sleep(1000);
-                            TextSets.BackLineTo(0, 6);
-                            break;
-                    }
+                    isChosePath = PillarEncounter(PlayerClassType.Mage, pillarName, maxHealth, baseDamage, shiledPointRange, healingRange);
+                }
+                else if (choice == "4")
+                {
+                    string pillarName = "Suspicious Pillar";
+                    int maxHealth = rng.Next(40, 120);
+                    int baseDamage = rng.Next(40, 120);
+                    int[] shiledPointRange = new int[] { 0, 50 };
+                    int[] healingRange = new int[] { 0, 35 };
+                    
+                    TextScripts.WriteSpeech($"You approach the {pillarName}?...");
+                    TextScripts.WriteSpeech("You see a sign at the base: \"Path of the Gambler.\"");
+                    Console.WriteLine(" | HP: Idk, DMG: this is, SP RANGE: pure rng , HEALING RANGE: put it all on red |");
+                    Console.WriteLine("Do you want to put it all on red? (y/n)");
+
+                    isChosePath = PillarEncounter(PlayerClassType.Gambler, pillarName, maxHealth, baseDamage, shiledPointRange, healingRange);
                 }
                 else
                 {
@@ -296,31 +279,51 @@ namespace Text_Adventure_Test
             do
             {
                 choice = Console.ReadKey(true).KeyChar.ToString();
-                if (choice == "1")
+                switch (choice)
                 {
-                    TextScripts.WriteSpeech("You have chosen Easy difficulty.");
-                    DifficultySelect(DifficultyType.Easy);
-                    isChosePath = true;
-                }
-                else if (choice == "2")
-                {
-                    TextScripts.WriteSpeech("You have chosen Normal difficulty.");
-                    DifficultySelect(DifficultyType.Normal);
-                    isChosePath = true;
-                }
-                else if (choice == "3")
-                {
-                    TextScripts.WriteSpeech("You have chosen Hard difficulty.");
-                    DifficultySelect(DifficultyType.Hard);
-                    isChosePath = true;
-                }
-                else
-                {
-                    Console.WriteLine("Invalid choice. Please choose again.");
-                    TextSets.BackLine(50, 1);
+                    case "1":
+                        DifficultySelect(DifficultyType.Easy);
+                        isChosePath = true;
+                        break;
+                    case "2":
+                        DifficultySelect(DifficultyType.Normal);
+                        isChosePath = true;
+                        break;
+                    case "3":
+                        DifficultySelect(DifficultyType.Hard);
+                        isChosePath = true;
+                        break;
+                    default:
+                        Console.WriteLine("Invalid choice. Please choose again.");
+                        Thread.Sleep(1000);
+                        TextSets.BackLine(50, 1);
+                        continue;
                 }
             }
             while (!isChosePath);
+        }
+
+        static bool PillarEncounter(PlayerClassType playerClass, string pillarName, int hp, int dmg, int[] spRange, int[] healingRange)
+        {
+            string choice = Console.ReadKey(true).KeyChar.ToString().ToLower();
+            Console.CursorLeft = 0;
+            switch (choice)
+            {
+                case "y":
+                    TextScripts.WriteSpeech($"You proceed down the {pillarName}...");
+                    CreatePlayer(playerClass);
+                    return true;
+                case "n":
+                    TextScripts.WriteSpeech("You decide to go back.");
+                    Thread.Sleep(1000);
+                    TextSets.BackLineTo(0, 6);
+                    return false;
+                default:
+                    Console.WriteLine("Invalid choice. Please choose again.");
+                    Thread.Sleep(1000);
+                    TextSets.BackLineTo(0, 6);
+                    return false;   
+            }
         }
 
         static void CreatePlayer(PlayerClassType type)
@@ -328,6 +331,7 @@ namespace Text_Adventure_Test
             switch (type)
             {
                 case PlayerClassType.Warrior:
+                    // Health, Damage, Min/Max Shield Range, Min/Max Healing Range
                     player = new PlayerClass(120, 10, new int[] { 10, 30 }, new int[] { 10, 15 });
                     player.AddAttacks(
                         new List<string> { "Slash", "Cleave" },
@@ -351,24 +355,35 @@ namespace Text_Adventure_Test
                         new List<AttackType> { AttackType.Single, AttackType.Area });
                     player.type = "Mage";
                     break;
+                case PlayerClassType.Gambler:
+                    player = new PlayerClass(rng.Next(40, 120), rng.Next(10, 30), new int[] { rng.Next(0, 20), rng.Next(30, 50) }, new int[] { rng.Next(0, 10), rng.Next(15, 35) });
+                    player.AddAttacks(
+                        new List<string> { "Random" },
+                        new List<int> { 1 },
+                        new List<AttackType> { AttackType.Single});
+                    player.type = "Gambler";
+                    break;
             }
         }
         static void DifficultySelect(DifficultyType difficulty)
         {
             if (difficulty == DifficultyType.Easy)
             {
+                TextScripts.WriteSpeech("You have chosen Easy difficulty.");
                 Rounds.endlessScalingFactor = 1.10;
                 difficultyMultiplier = 0.7;
                 rewardMultiplier = 1.0;
             }
             else if (difficulty == DifficultyType.Normal)
             {
+                TextScripts.WriteSpeech("You have chosen Normal difficulty.");
                 Rounds.endlessScalingFactor = 1.18;
                 difficultyMultiplier = 1.0;
                 rewardMultiplier = 1.0;
             }
             else if (difficulty == DifficultyType.Hard)
             {
+                TextScripts.WriteSpeech("You have chosen Hard difficulty.");
                 Rounds.endlessScalingFactor = 1.30;
                 difficultyMultiplier = 1.3;
                 rewardMultiplier = 1.25;
