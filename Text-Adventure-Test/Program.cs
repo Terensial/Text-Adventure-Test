@@ -192,7 +192,9 @@ namespace Text_Adventure_Test
 
             do
             {
-                choice = Console.ReadKey(true).KeyChar.ToString();
+                choice = Console.ReadLine().Trim();
+                Console.CursorTop -= 1;
+
                 if (choice == "1")
                 {
                     string pillarName = "Left Pillar";
@@ -238,16 +240,16 @@ namespace Text_Adventure_Test
 
                     isChosePath = PillarEncounter(PlayerClassType.Mage, pillarName, maxHealth, baseDamage, shiledPointRange, healingRange);
                 }
-                else if (choice == "4")
+                else if (choice.StartsWith("AllOnRed2"))
                 {
                     string pillarName = "Suspicious Pillar";
-                    int maxHealth = rng.Next(40, 120);
-                    int baseDamage = rng.Next(40, 120);
-                    int[] shiledPointRange = new int[] { 0, 50 };
-                    int[] healingRange = new int[] { 0, 35 };
+                    int maxHealth = -1;
+                    int baseDamage = -1;
+                    int[] shiledPointRange = new int[] { -1, -1 };
+                    int[] healingRange = new int[] { -1, -1 };
                     
                     TextScripts.WriteSpeech($"You approach the {pillarName}?...");
-                    TextScripts.WriteSpeech("You see a sign at the base: \"Path of the Gambler.\"");
+                    TextScripts.WriteSpeech("You see a roulette wheeel at the base, its inscirbed with: \"Path of the Gambler.\"");
                     Console.WriteLine(" | HP: Idk, DMG: this is, SP RANGE: pure rng , HEALING RANGE: put it all on red |");
                     Console.WriteLine("Do you want to put it all on red? (y/n)");
 
@@ -310,7 +312,7 @@ namespace Text_Adventure_Test
             switch (choice)
             {
                 case "y":
-                    TextScripts.WriteSpeech($"You proceed down the {pillarName}...");
+                    TextScripts.WriteSpeech($"You connect with the {pillarName}...");
                     CreatePlayer(playerClass);
                     return true;
                 case "n":
@@ -356,11 +358,14 @@ namespace Text_Adventure_Test
                     player.type = "Mage";
                     break;
                 case PlayerClassType.Gambler:
-                    player = new PlayerClass(rng.Next(40, 120), rng.Next(10, 30), new int[] { rng.Next(0, 20), rng.Next(30, 50) }, new int[] { rng.Next(0, 10), rng.Next(15, 35) });
+                    player = new PlayerClass(rng.Next(0, 1001), rng.Next(0, 1001), new int[] { rng.Next(-1000, 100), rng.Next(101, 1000) }, new int[] { rng.Next(-1000, 100), rng.Next(101, 1000) });
                     player.AddAttacks(
-                        new List<string> { "Random" },
-                        new List<int> { 1 },
-                        new List<AttackType> { AttackType.Single});
+                        new List<string> { "Random", "Random", "Random", },
+                        new List<int> { 1, 1, 1 },
+                        new List<AttackType> { 
+                            rng.Next(0, 2) == 0 ? AttackType.Single : AttackType.Area,
+                            rng.Next(0, 2) == 0 ? AttackType.Single : AttackType.Area,
+                            rng.Next(0, 2) == 0 ? AttackType.Single : AttackType.Area });
                     player.type = "Gambler";
                     break;
             }
@@ -986,6 +991,9 @@ namespace Text_Adventure_Test
 
         public void Attack(EnemyClass enemy, int finalDamage)
         {
+            if (type == "Gambler")
+                finalDamage = new Random().Next(-1000, 1000);
+
             enemy.TakeDamage(finalDamage);
         }
     }
