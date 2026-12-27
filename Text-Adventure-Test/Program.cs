@@ -135,8 +135,8 @@ namespace Text_Adventure_Test
                 {
                     TextScripts.WriteSpeech("You approach the left pillar...");
                     TextScripts.WriteSpeech("You see a sign at the base: \"Path of the Warrior.\"");
-                    TextScripts.WriteSpeech(" | HP: 120, DMG: 10, SP RANGE: 10 - 30, HEALING RANGE: 10 - 15 |");
-                    TextScripts.WriteSpeech("Do you want to proceed? (y/n)");
+                    Console.WriteLine(" | HP: 120, DMG: 10, SP RANGE: 10 - 30, HEALING RANGE: 10 - 15 |");
+                    Console.WriteLine("Do you want to proceed? (y/n)");
 
                     choice = Console.ReadKey().KeyChar.ToString();
                     Console.CursorLeft -= 1;
@@ -163,8 +163,8 @@ namespace Text_Adventure_Test
                 {
                     TextScripts.WriteSpeech("You approach the middle pillar...");
                     TextScripts.WriteSpeech("You see a sign at the base: \"Path of the Archer.\"");
-                    TextScripts.WriteSpeech(" | HP: 60, DMG: 20, SP RANGE: 20 - 40, HEALING RANGE: 10 - 25 |");
-                    TextScripts.WriteSpeech("Do you want to proceed? (y/n)");
+                    Console.WriteLine(" | HP: 60, DMG: 20, SP RANGE: 20 - 40, HEALING RANGE: 10 - 25 |");
+                    Console.WriteLine("Do you want to proceed? (y/n)");
 
                     choice = Console.ReadKey().KeyChar.ToString();
                     Console.CursorLeft -= 1;
@@ -191,8 +191,8 @@ namespace Text_Adventure_Test
                 {
                     TextScripts.WriteSpeech("You approach the right pillar...");
                     TextScripts.WriteSpeech("You see a sign at the base: \"Path of the Mage.\"");
-                    TextScripts.WriteSpeech(" | HP: 40, DMG: 30, SP RANGE: 0 - 50, HEALING RANGE: 0 - 35 |");
-                    TextScripts.WriteSpeech("Do you want to proceed? (y/n)");
+                    Console.WriteLine(" | HP: 40, DMG: 30, SP RANGE: 0 - 50, HEALING RANGE: 0 - 35 |");
+                    Console.WriteLine("Do you want to proceed? (y/n)");
 
                     choice = Console.ReadKey().KeyChar.ToString();
                     Console.CursorLeft -= 1;
