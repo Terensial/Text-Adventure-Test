@@ -70,18 +70,18 @@ namespace Text_Adventure_Test
 
                 new Rounds(4, new List<EnemySpawn>
                 {
-                    new EnemySpawn(Program.EnemyType.Normal, "Farmer 1", 50, 8, new int[] { 10, 20 }),
-                    new EnemySpawn(Program.EnemyType.Normal, "Farmer 2", 50, 8, new int[] { 10, 20 }),
-                    new EnemySpawn(Program.EnemyType.Normal, "Farmer 3", 50, 8, new int[] { 10, 20 }),
-                    new EnemySpawn(Program.EnemyType.Normal, "Farmer 4", 50, 8, new int[] { 10, 20 }),
-                    new EnemySpawn(Program.EnemyType.Normal, "Farmer 5", 50, 8, new int[] { 10, 20 })
+                    new EnemySpawn(Program.EnemyType.Normal, "Farmer 1", 50, 8, new int[] { 7, 20 }),
+                    new EnemySpawn(Program.EnemyType.Normal, "Farmer 2", 50, 8, new int[] { 7, 20 }),
+                    new EnemySpawn(Program.EnemyType.Normal, "Farmer 3", 50, 8, new int[] { 7, 20 }),
+                    new EnemySpawn(Program.EnemyType.Normal, "Farmer 4", 50, 8, new int[] { 7, 20 }),
+                    new EnemySpawn(Program.EnemyType.Normal, "Farmer 5", 50, 8, new int[] { 7, 20 })
                 }, 10000),
 
                 new Rounds(5, new List<EnemySpawn>
                 {
                     new EnemySpawn(Program.EnemyType.Normal, "Knight", 80, 10, new int[] { 30, 50 }),
                     new EnemySpawn(Program.EnemyType.Boss, "Giant", 500, 20, new int[] { 10, 20 }),
-                    new EnemySpawn(Program.EnemyType.Normal, "Knight", 80, 10, new int[] { 10, 20 })
+                    new EnemySpawn(Program.EnemyType.Normal, "Knight 2", 80, 10, new int[] { 30, 50 })
                 }, 30000),
 
                 new Rounds(6, new List<EnemySpawn>

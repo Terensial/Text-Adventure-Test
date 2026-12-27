@@ -42,13 +42,13 @@ namespace Text_Adventure_Test
                 case EnemyType.Boss:
                     health = 500;
                     damage = 20;
-                    shieldPointRange = new int[] { 10, 20 };
+                    shieldPointRange = new int[] { 5, 20 };
                     type = "Boss";
                     break;
                 default:
                     health = 35;
                     damage = 5;
-                    shieldPointRange = new int[] { 10, 20 };
+                    shieldPointRange = new int[] { 5, 20 };
                     type = "Normal";
                     break;
             }
@@ -84,7 +84,7 @@ namespace Text_Adventure_Test
                 Console.WriteLine($"=== STARTING ROUND {round} ===");
 
                 Battle(currentRound);
-                
+                ResetPlayer();
                 if (player.health <= 0)
                 {
                     Console.WriteLine("Game Over!");
@@ -95,6 +95,14 @@ namespace Text_Adventure_Test
 
                 Upgrade();
             }
+        }
+
+        static void ResetPlayer()
+        {
+            player.shieldPoints = 0;
+            player.attackMultiplier = 1;
+
+            playerAttackCD = new List<int>() { 0, 0 };
         }
 
         static void ShowStats()
@@ -164,16 +172,21 @@ namespace Text_Adventure_Test
                         if (weaponIndex == -1)
                             continue;
 
-
                         if (playerAttackTypes[weaponIndex] == AttackType.Single)
                         {
                             int playerTotalDamage = Convert.ToInt32(player.damage * player.attackMultiplier);
 
                             TextSets.BackLine(30, 5);
-                            Console.WriteLine($" > using: {playerAttackNames[weaponIndex]}");
-                            Console.WriteLine("Which enemy?");
 
-                            int enemyIndex = TextSets.ReadLineToInt(enemyClasses, false);
+                            Console.WriteLine($" > using: {playerAttackNames[weaponIndex]}");
+
+                            int enemyIndex = 0;
+
+                            if (enemyClasses.Count > 1)
+                            {
+                                Console.WriteLine("Which enemy?");
+                                enemyIndex = TextSets.ReadLineToInt(enemyClasses, false);
+                            }
 
                             Console.WriteLine("---------------------------------------------------------");
                             Console.WriteLine($"You dealt {playerTotalDamage} to {enemyClasses[enemyIndex].name}!");
@@ -441,14 +454,14 @@ namespace Text_Adventure_Test
                     $"3. Min Shield Point Gain Upgrade (Unavailable)");
                 Console.WriteLine($"4. Max Shield Point Gain Upgrade {FormatCurrency(maxDefenceGainUpgradeCosts)}");
 
-                Console.WriteLine("5. Finish Upgrading");
+                Console.WriteLine("Q. Finish Upgrading");
                 Console.WriteLine("=========================================================");
                 Console.WriteLine("<option>, \"<- place comma\" <amount (-1 for max)>. \"end with dot to skip wait\"");
                 Console.WriteLine("<option> \"if only once\"");
 
                 Console.ForegroundColor = ConsoleColor.White;
 
-                input = Console.ReadLine();
+                input = Console.ReadLine().ToLower();
 
                 // Helper to grab the amount whether they typed "1" or "1, 5" or "1, -1."
                 int amount = 1;
@@ -489,18 +502,20 @@ namespace Text_Adventure_Test
                     if (!BuyUpgrade("Max SP Gain Upgrade", "max SP gain", 500, costMultiplier, amount, 5, skipSleep, ref upgrades[3], ref player.shieldPointRange[1]))
                         continue;
                 }
-                else if (input != "5")
+                else if (input != "q")
                 {
                     TextSets.BackLineTo(0, 3);
                     continue;
                 }
 
-                if (!input.EndsWith("."))
+                if (!input.EndsWith(".") && input != "q")
                     Thread.Sleep(1000);
 
                 TextSets.BackLineTo(0, 3);
             }
-            while (input != "5");
+            while (input != "q");
+
+            TextSets.BackLineTo(0, 0);
         }
 
         static string FormatCurrency(int totalCopper)
@@ -540,17 +555,17 @@ namespace Text_Adventure_Test
                     if (amount <= 0)
                     {
                         Console.WriteLine("Not enough money for even 1 upgrade!");
-                        Thread.Sleep(2000);
+                        Thread.Sleep(500);
                         TextSets.BackLineTo(0, 3);
-                        return false; // Replaces `continue;`
+                        return false;
                     }
                 }
                 else if (amount <= 0)
                 {
                     Console.WriteLine("Invalid amount!");
-                    Thread.Sleep(2000);
+                    Thread.Sleep(500);
                     TextSets.BackLineTo(0, 3);
-                    return false; // Replaces `continue;`
+                    return false;
                 }
 
                 try
@@ -562,9 +577,9 @@ namespace Text_Adventure_Test
                 catch (OverflowException)
                 {
                     Console.WriteLine("Too much!!!");
-                    Thread.Sleep(2000);
+                    Thread.Sleep(500);
                     TextSets.BackLineTo(0, 3);
-                    return false; // Replaces `continue;`
+                    return false;
                 }
 
                 if (player.currency >= cost)
@@ -582,14 +597,15 @@ namespace Text_Adventure_Test
                     Console.WriteLine($"{targetStat - statGain * amount} -> {targetStat}");
 
                     if (!skipSleep)
-                        Thread.Sleep(2000);
+                        Thread.Sleep(500);
 
                     return true;
                 }
                 else
                 {
                     Console.WriteLine($"Not enough Currency! ({FormatCurrency(cost)})");
-                    Thread.Sleep(2000);
+                    TextSets.BackLineTo(0, 3);
+                    Thread.Sleep(500);
                     return false;
                 }
             }
