@@ -11,7 +11,9 @@ namespace Text_Adventure_Test
     {
         public static void BackLine(int size)
         {
-            Console.CursorTop -= 1;
+            if (Console.CursorTop > 0)
+                Console.CursorTop -= 1;
+
             for (int i = 0; i < size; i++)
             {
                 Console.Write(' ');
@@ -27,7 +29,8 @@ namespace Text_Adventure_Test
                 {
                     Console.Write(' ');
                 }
-                Console.CursorTop -= 1;
+                if (Console.CursorTop > 0)
+                    Console.CursorTop -= 1;
                 Console.CursorLeft = 0;
             }
             Console.CursorLeft = 0;
@@ -39,10 +42,7 @@ namespace Text_Adventure_Test
             {
                 Console.CursorLeft = 0;
                 Console.CursorTop = i;
-                for (int j = 0; j < Console.WindowWidth; j++)
-                {
-                    Console.Write(' ');
-                }
+                Console.Write(new string(' ', Console.WindowWidth - 1));
             }
             Console.CursorLeft = left;
             Console.CursorTop = top;
@@ -56,7 +56,7 @@ namespace Text_Adventure_Test
 
             do
             {
-                input = Console.ReadLine();
+                input = Console.ReadLine().Trim().ToLower();
                 if (quitOption && input == "q")
                     break;
 

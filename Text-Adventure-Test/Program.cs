@@ -32,6 +32,8 @@ namespace Text_Adventure_Test
         static int[] upgrades = { 0, 0, 0, 0 }; // 0 - Damage, 1 - Health, 2 - Min Shield Point Gain, 3 - Max Shield Point Gain
 
         static int round = 1;
+        public static double difficultyMultiplier = 1.0; // 0.7 = Easy, 1.0 = Normal, 1.3 = Hard
+        public static double rewardMultiplier = 1.0;
 
         static void CreateEnemy(EnemyType enemyType, string name)
         {
@@ -55,6 +57,9 @@ namespace Text_Adventure_Test
                     break;
             }
 
+            health = Math.Max(1, Convert.ToInt32(health * difficultyMultiplier));
+            damage = Math.Max(1, Convert.ToInt32(damage * difficultyMultiplier));
+
             EnemyClass enemy = new EnemyClass(type, name, health, damage, shieldPointRange);
             enemyClasses.Add(enemy);
         }
@@ -71,6 +76,9 @@ namespace Text_Adventure_Test
                     type = "Normal";
                     break;
             }
+
+            health = Math.Max(1, Convert.ToInt32(health * difficultyMultiplier));
+            damage = Math.Max(1, Convert.ToInt32(damage * difficultyMultiplier));
 
             EnemyClass enemy = new EnemyClass(type, name, health, damage, shieldPointRange);
             enemyClasses.Add(enemy);
@@ -100,6 +108,39 @@ namespace Text_Adventure_Test
 
                 Upgrade();
             }
+
+            if (player.health > 0)
+            {
+                Console.WriteLine("CONGRATULATIONS! You conquered Round 10!");
+                Console.WriteLine("Enter Endless Mode? (y/n)");
+                string endlessChoice = Console.ReadLine().Trim().ToLower();
+
+                if (endlessChoice == "y")
+                {
+                    int endlessRoundNum = 11;
+                    while (player.health > 0)
+                    {
+                        TextSets.BackLineTo(0, 0);
+                        round = endlessRoundNum;
+                        Console.WriteLine($"=== ENDLESS ROUND {round} ===");
+
+                        Rounds endlessRound = Rounds.GenerateEndlessRound(endlessRoundNum);
+                        Battle(endlessRound);
+                        ResetPlayer();
+
+                        if (player.health <= 0)
+                        {
+                            Console.WriteLine($"Game Over! You survived until Endless Round {endlessRoundNum}!");
+                            break;
+                        }
+
+                        TextSets.BackLineTo(0, 0);
+                        Upgrade();
+                        endlessRoundNum++;
+                    }
+                }
+            }
+
         }
 
         static void StartGame()
@@ -114,7 +155,7 @@ namespace Text_Adventure_Test
             Console.ReadKey();
             TextSets.BackLineTo(0, 1);
 
-            TextScripts.WriteSpeech("Pillars of light surround you...");
+            TextScripts.WriteSpeech("Pillars extending to the skies surround you...");
             Console.WriteLine("Press any key to continue...");
             Console.ReadKey();
             TextSets.BackLineTo(0, 2);
@@ -138,7 +179,7 @@ namespace Text_Adventure_Test
                     Console.WriteLine(" | HP: 120, DMG: 10, SP RANGE: 10 - 30, HEALING RANGE: 10 - 15 |");
                     Console.WriteLine("Do you want to proceed? (y/n)");
 
-                    choice = Console.ReadKey().KeyChar.ToString();
+                    choice = Console.ReadKey().KeyChar.ToString().ToLower();
                     Console.CursorLeft -= 1;
                     switch(choice)
                     {
@@ -166,7 +207,7 @@ namespace Text_Adventure_Test
                     Console.WriteLine(" | HP: 60, DMG: 20, SP RANGE: 20 - 40, HEALING RANGE: 10 - 25 |");
                     Console.WriteLine("Do you want to proceed? (y/n)");
 
-                    choice = Console.ReadKey().KeyChar.ToString();
+                    choice = Console.ReadKey().KeyChar.ToString().ToLower();
                     Console.CursorLeft -= 1;
                     switch (choice)
                     {
@@ -194,7 +235,7 @@ namespace Text_Adventure_Test
                     Console.WriteLine(" | HP: 40, DMG: 30, SP RANGE: 0 - 50, HEALING RANGE: 0 - 35 |");
                     Console.WriteLine("Do you want to proceed? (y/n)");
 
-                    choice = Console.ReadKey().KeyChar.ToString();
+                    choice = Console.ReadKey().KeyChar.ToString().ToLower();
                     Console.CursorLeft -= 1;
                     switch (choice)
                     {
@@ -222,6 +263,56 @@ namespace Text_Adventure_Test
                 }
             }
             while (!isChosePath);
+
+            TextSets.BackLineTo(0, 0);
+
+            TextScripts.WriteSpeech("The pillar resonates with energy...");
+            Console.WriteLine("Press any key to continue...");
+            Console.ReadKey();
+            TextSets.BackLineTo(0, 1);
+
+            TextScripts.WriteSpeech("What difficulty do you choose?");
+            Console.WriteLine("1. Easy (Recommended for beginners)");
+            Console.WriteLine("2. Normal (Recommended playthrough)");
+            Console.WriteLine("3. Hard (For those who want a challenge)");
+
+            isChosePath = false;
+
+            do
+            {
+                choice = Console.ReadKey().KeyChar.ToString();
+                Console.CursorLeft -= 1;
+                if (choice == "1")
+                {
+                    TextScripts.WriteSpeech("You have chosen Easy difficulty.");
+                    Rounds.endlessScalingFactor = 1.10;
+                    difficultyMultiplier = 0.7;
+                    rewardMultiplier = 1.0;
+                    isChosePath = true;
+                }
+                else if (choice == "2")
+                {
+                    TextScripts.WriteSpeech("You have chosen Normal difficulty.");
+                    Rounds.endlessScalingFactor = 1.18;
+                    difficultyMultiplier = 1.0;
+                    rewardMultiplier = 1.0;
+                    isChosePath = true;
+                }
+                else if (choice == "3")
+                {
+                    TextScripts.WriteSpeech("You have chosen Hard difficulty.");
+                    Rounds.endlessScalingFactor = 1.30;
+                    difficultyMultiplier = 1.3;
+                    rewardMultiplier = 1.25;
+                    isChosePath = true;
+                }
+                else
+                {
+                    Console.WriteLine("Invalid choice. Please choose again.");
+                    TextSets.BackLine(50, 1);
+                }
+            }
+            while (!isChosePath);
         }
 
         static void CreatePlayer(PlayerClassType type)
@@ -237,7 +328,7 @@ namespace Text_Adventure_Test
                     player.type = "Warrior";
                     break;
                 case PlayerClassType.Archer:
-                    player = new PlayerClass(60, 20, new int[] { 20, 40 }, new int[] { 10, 20 });
+                    player = new PlayerClass(60, 20, new int[] { 20, 40 }, new int[] { 10, 25 });
                     player.AddAttacks(
                         new List<string> { "Arrow Shot", "Arrow Rain" },
                         new List<int> { 1, 3 },
@@ -260,7 +351,8 @@ namespace Text_Adventure_Test
             player.shieldPoints = 0;
             player.attackMultiplier = 1;
 
-            player.attackCD = new List<int>() { 0, 0 };
+            for (int i = 0; i < player.attackCD.Count; i++)
+                player.attackCD[i] = 0;
         }
         static void ShowStats()
         {
@@ -301,7 +393,7 @@ namespace Text_Adventure_Test
 
             int turnOrder = 0;
 
-            while (enemyClasses.Count > 0)
+            while (enemyClasses.Count > 0 && player.health > 0)
             {
                 if (turnOrder == 0)
                 {
@@ -366,7 +458,7 @@ namespace Text_Adventure_Test
                                 }
                             }
 
-                            player.Attack(enemyClasses[enemyIndex]);
+                            player.Attack(enemyClasses[enemyIndex], playerTotalDamage);
                         }
                         else if (player.attackTypes[weaponIndex] == AttackType.Area)
                         {
@@ -394,7 +486,7 @@ namespace Text_Adventure_Test
                                     }
                                 }
 
-                                player.Attack(enemy);
+                                player.Attack(enemy, playerTotalDamage);
                             }
                         }
 
@@ -571,11 +663,13 @@ namespace Text_Adventure_Test
 
             if (player.health > 0)
             {
+                int finalReward = Convert.ToInt32(currentRound.currencyReward * rewardMultiplier);
+
                 Console.WriteLine("You Win!");
 
-                player.currency += currentRound.currencyReward;
+                player.currency += finalReward;
 
-                Console.WriteLine($"You earned {FormatCurrency(currentRound.currencyReward)}!");
+                Console.WriteLine($"You earned {FormatCurrency(finalReward)}!");
             }
 
             Thread.Sleep(1000);
@@ -639,7 +733,7 @@ namespace Text_Adventure_Test
                 }
                 else if (input.StartsWith("2"))
                 {
-                    if (!BuyUpgrade("Health Upgrade", "max health", 20, costMultiplier, amount, 20, skipSleep, ref upgrades[1], ref player.health))
+                    if (!BuyUpgrade("Health Upgrade", "max health", 20, costMultiplier, amount, 20, skipSleep, ref upgrades[1], ref player.maxHealth))
                         continue;
                 }
                 else if (input.StartsWith("3"))
@@ -651,6 +745,10 @@ namespace Text_Adventure_Test
                         TextSets.BackLineTo(0, 3);
                         continue;
                     }
+
+                    int maxAllowed = (player.shieldPointRange[1] - player.shieldPointRange[0]) / 5;
+                    if (amount == -1 || amount > maxAllowed)
+                        amount = maxAllowed;
 
                     if (!BuyUpgrade("Min SP Gain Upgrade", "min SP gain", 500, costMultiplier, amount, 5, skipSleep, ref upgrades[2], ref player.shieldPointRange[0]))
                         continue;
@@ -812,7 +910,7 @@ namespace Text_Adventure_Test
 
     class PlayerClass : Class
     {
-        // 0 - Gold, 1 - Silver, 2 - Bronze. Conversion: 1 Gold = 100 Silver, 1 Silver = 100 Bronze
+        // Stored in Copper (Conversion: 1 Gold = 100 Silver, 1 Silver = 100 Copper)
         public int currency = 0;
         public int[] healingRange = { 0, 0 };
         public List<string> attackNames = new List<string>();
@@ -833,14 +931,15 @@ namespace Text_Adventure_Test
         public void AddAttacks(List<string> name, List<int> cooldown, List<AttackType> type)
         {
             attackNames = name;
-            attackCD = cooldown;
-            attackCDSet = cooldown;
+            attackCD = new List<int>(new int[cooldown.Count]);
+            attackCDSet = new List<int>(cooldown);
             attackTypes = type;
         }
 
-        public void Attack(EnemyClass enemy)
+
+        public void Attack(EnemyClass enemy, int finalDamage)
         {
-            enemy.TakeDamage(Convert.ToInt32(damage * (decimal)attackMultiplier));
+            enemy.TakeDamage(finalDamage);
         }
     }
 

@@ -31,9 +31,12 @@ namespace Text_Adventure_Test
             this.shieldPointOverride = shieldPointRange;
         }
     }
+    
 
     internal class Rounds
     {
+        public static double endlessScalingFactor = 1.18; // Base Scaling Factor for Endless Mode (18% increase per round)
+
         public int roundNumber { get; private set; }
         public List<EnemySpawn> enemies { get; private set; }
         public int currencyReward { get; private set; }
@@ -49,25 +52,29 @@ namespace Text_Adventure_Test
         {
             return new List<Rounds>
             {
+                // Round 1: Basic Peasant Encounter (Tests basic combat mechanics)
                 new Rounds(1, new List<EnemySpawn>
                 {
                     new EnemySpawn(Program.EnemyType.Normal, "Peasant 1"),
                     new EnemySpawn(Program.EnemyType.Normal, "Peasant 2"),
-                }, 150),
+                }, 150), // 1 Silver 50 Copper
 
+                // Round 2: Guard and Archer (Tests mixed enemy types)
                 new Rounds(2, new List<EnemySpawn>
                 {
                     new EnemySpawn(Program.EnemyType.Normal, "Guard", 80, 8, new int[] { 10, 25 }),
                     new EnemySpawn(Program.EnemyType.Normal, "Archer", 50, 12, new int[] { 5, 10 })
-                }, 1000),
+                }, 1000), // 10 Silver
 
+                // Round 3: Dual Guards and Archer (Tests multiple enemies with similar stats)
                 new Rounds(3, new List<EnemySpawn>
                 {
                     new EnemySpawn(Program.EnemyType.Normal, "Guard 1", 80, 8, new int[] { 10, 25 }),
                     new EnemySpawn(Program.EnemyType.Normal, "Guard 2", 80, 8, new int[] { 10, 25 }),
                     new EnemySpawn(Program.EnemyType.Normal, "Archer", 50, 12, new int[] { 5, 10 })
-                }, 5000),
+                }, 5000), // 50 Silver
 
+                // Round 4: Farmer Horde (Tests multiple low-health enemies)
                 new Rounds(4, new List<EnemySpawn>
                 {
                     new EnemySpawn(Program.EnemyType.Normal, "Farmer 1", 50, 8, new int[] { 7, 20 }),
@@ -75,27 +82,99 @@ namespace Text_Adventure_Test
                     new EnemySpawn(Program.EnemyType.Normal, "Farmer 3", 50, 8, new int[] { 7, 20 }),
                     new EnemySpawn(Program.EnemyType.Normal, "Farmer 4", 50, 8, new int[] { 7, 20 }),
                     new EnemySpawn(Program.EnemyType.Normal, "Farmer 5", 50, 8, new int[] { 7, 20 })
-                }, 10000),
+                }, 10000), // 1 Gold
 
+                // Round 5: Knight and Giant (Tests high-health enemies and boss mechanics)
                 new Rounds(5, new List<EnemySpawn>
                 {
                     new EnemySpawn(Program.EnemyType.Normal, "Knight", 80, 10, new int[] { 30, 50 }),
                     new EnemySpawn(Program.EnemyType.Boss, "Giant", 500, 20, new int[] { 10, 20 }),
                     new EnemySpawn(Program.EnemyType.Normal, "Knight 2", 80, 10, new int[] { 30, 50 })
-                }, 30000),
+                }, 30000), // 3 Gold
 
+                // Round 6: Fire Bat and Lava Slime (Simple rest after boss fight)
                 new Rounds(6, new List<EnemySpawn>
                 {
                     new EnemySpawn(Program.EnemyType.Normal, "Fire Bat", 150, 10, new int[] { 5, 20 }),
                     new EnemySpawn(Program.EnemyType.Normal, "Lava Slime", 100, 20, new int[] { 5, 20 })
-                }, 15000),
+                }, 15000), // 1 Gold 50 Silver
 
+                // Round 7: Elemental Duo
                 new Rounds(7, new List<EnemySpawn>
                 {
                     new EnemySpawn(Program.EnemyType.Normal, "Water Wizard", 175, 15, new int[] { 5, 30 }),
                     new EnemySpawn(Program.EnemyType.Normal, "Fire Wizard", 100, 30, new int[] { 5, 30 }),
-                }, 30000),
+                }, 30000), // 3 Gold
+
+                // Round 8: Elemental Trio (Tests AoE vs. Single-Target priority)
+                new Rounds(8, new List<EnemySpawn>
+                {
+                    new EnemySpawn(Program.EnemyType.Normal, "Earth Golem", 260, 18, new int[] { 25, 45 }),
+                    new EnemySpawn(Program.EnemyType.Normal, "Storm Spirit", 130, 32, new int[] { 5, 15 }),
+                    new EnemySpawn(Program.EnemyType.Normal, "Frost Priest", 160, 14, new int[] { 15, 30 })
+                }, 50000), // 5 Gold
+
+                // Round 9: Royal Vanguard (High-shield defenders guarding a glass-cannon executioner)
+                new Rounds(9, new List<EnemySpawn>
+                {
+                    new EnemySpawn(Program.EnemyType.Normal, "Royal Paladin", 240, 22, new int[] { 35, 60 }),
+                    new EnemySpawn(Program.EnemyType.Normal, "Shadow Assassin", 150, 45, new int[] { 0, 10 }),
+                    new EnemySpawn(Program.EnemyType.Normal, "Royal Paladin 2", 240, 22, new int[] { 35, 60 })
+                }, 80000), // 8 Gold
+
+                // Round 10: Campaign Finale (Boss + Twin Elemental Guards)
+                new Rounds(10, new List<EnemySpawn>
+                {
+                    new EnemySpawn(Program.EnemyType.Normal, "Void Acolyte", 180, 25, new int[] { 15, 30 }),
+                    new EnemySpawn(Program.EnemyType.Boss, "Archmage Malakor", 950, 38, new int[] { 20, 45 }),
+                    new EnemySpawn(Program.EnemyType.Normal, "Void Acolyte 2", 180, 25, new int[] { 15, 30 })
+                }, 150000), // 15 Gold
             };
         }
+
+        private static Random rng = new Random();
+
+        private static string[] endlessAdjectives = { "Corrupted", "Abyssal", "Ancient", "Frenzied", "Void-Touched", "Ascended" };
+        private static string[] endlessMonsters = { "Knight", "Wizard", "Golem", "Slime", "Assassin", "Wraith", "Dragonkin" };
+
+        public static Rounds GenerateEndlessRound(int roundNumber)
+        {
+            int endlessLevel = roundNumber - 10; // Round 11 = 1, Round 12 = 2, etc.
+            double scale = Math.Pow(endlessScalingFactor, endlessLevel);
+
+            // Every 5th endless round (15, 20, 25...) spawns a Boss + 2 minions; otherwise 2-4 normal enemies
+            bool isBossWave = roundNumber % 5 == 0;
+            int enemyCount = isBossWave ? 3 : rng.Next(2, 5);
+
+            List<EnemySpawn> enemies = new List<EnemySpawn>();
+
+            for (int i = 0; i < enemyCount; i++)
+            {
+                string adj = endlessAdjectives[rng.Next(endlessAdjectives.Length)];
+                string mon = endlessMonsters[rng.Next(endlessMonsters.Length)];
+
+                if (isBossWave && i == 1)
+                {
+                    int bossHp = Convert.ToInt32(950 * scale);
+                    int bossDmg = Convert.ToInt32(38 * scale);
+                    int[] bossSp = new int[] { Convert.ToInt32(20 * scale), Convert.ToInt32(45 * scale) };
+
+                    enemies.Add(new EnemySpawn(Program.EnemyType.Boss, $"{adj} Overlord", bossHp, bossDmg, bossSp));
+                }
+                else
+                {
+                    int hp = Convert.ToInt32(rng.Next(160, 241) * scale);
+                    int dmg = Convert.ToInt32(rng.Next(22, 36) * scale);
+                    int minSp = Convert.ToInt32(rng.Next(10, 26) * scale);
+                    int maxSp = Convert.ToInt32(rng.Next(30, 51) * scale);
+
+                    enemies.Add(new EnemySpawn(Program.EnemyType.Normal, $"{adj} {mon} {i + 1}", hp, dmg, new int[] { minSp, maxSp }));
+                }
+            }
+
+            int reward = Convert.ToInt32(150000 * scale);
+            return new Rounds(roundNumber, enemies, reward);
+        }
+
     }
 }
