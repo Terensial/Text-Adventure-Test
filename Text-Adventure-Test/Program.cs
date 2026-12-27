@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using System.Threading;
 
 namespace Text_Adventure_Test
@@ -20,38 +21,42 @@ namespace Text_Adventure_Test
         static Random rng = new Random();
 
         static List<EnemyClass> enemyClasses = new List<EnemyClass>();
-        static PlayerClass player = new PlayerClass(100, 10);
+        static PlayerClass player = new PlayerClass(100, 10, new int[] { 10, 30 });
 
         static List<string> playerAttackNames = new List<string>() { "Punch", "Sweep" };
         static List<int> playerAttackCD = new List<int>() { 0, 0 };
         static List<int> playerAttackCDSet = new List<int>() { 1, 3 };
         static List<AttackType> playerAttackTypes = new List<AttackType>() { AttackType.Single, AttackType.Area };
+        static int[] upgrades = { 0, 0, 0, 0 }; // 0 - Damage, 1 - Health, 2 - Min Shield Point Gain, 3 - Max Shield Point Gain
 
         static int round = 1;
 
         static void CreateEnemy(EnemyType enemyType, string name)
         {
             int health, damage;
+            int[] shieldPointRange;
             string type;
 
             switch (enemyType)
             {
                 case EnemyType.Boss:
-                    health = 200;
+                    health = 500;
                     damage = 20;
+                    shieldPointRange = new int[] { 10, 20 };
                     type = "Boss";
                     break;
                 default:
-                    health = 50;
+                    health = 35;
                     damage = 5;
+                    shieldPointRange = new int[] { 10, 20 };
                     type = "Normal";
                     break;
             }
 
-            EnemyClass enemy = new EnemyClass(health, damage, type, name);
+            EnemyClass enemy = new EnemyClass(type, name, health, damage, shieldPointRange);
             enemyClasses.Add(enemy);
         }
-        static void CreateEnemy(EnemyType enemyType, string name, int health, int damage)
+        static void CreateEnemy(EnemyType enemyType, string name, int health, int damage, int[] shieldPointRange)
         {
             string type;
 
@@ -65,7 +70,7 @@ namespace Text_Adventure_Test
                     break;
             }
 
-            EnemyClass enemy = new EnemyClass(health, damage, type, name);
+            EnemyClass enemy = new EnemyClass(type, name, health, damage, shieldPointRange);
             enemyClasses.Add(enemy);
         }
 
@@ -79,12 +84,16 @@ namespace Text_Adventure_Test
                 Console.WriteLine($"=== STARTING ROUND {round} ===");
 
                 Battle(currentRound);
-
+                
                 if (player.health <= 0)
                 {
                     Console.WriteLine("Game Over!");
                     break;
                 }
+
+                TextSets.BackLineTo(0, 0);
+
+                Upgrade();
             }
         }
 
@@ -97,6 +106,7 @@ namespace Text_Adventure_Test
             Console.WriteLine("=========================================================");
             Console.WriteLine($" HP: {player.health} + {player.shieldPoints} SP / 100, Damage: {player.damage}");
             Console.WriteLine($" Attack Multiplier: {(decimal)player.attackMultiplier}x");
+            Console.WriteLine($" SP Gain Range: {player.shieldPointRange[0]} - {player.shieldPointRange[1]}");
             Console.WriteLine("=========================================================");
             foreach (EnemyClass enemy in enemyClasses)
             {
@@ -116,7 +126,7 @@ namespace Text_Adventure_Test
             foreach (EnemySpawn spawn in currentRound.enemies)
             {
                 if (spawn.hasOverrides)
-                    CreateEnemy(spawn.type, spawn.name, spawn.healthOverride, spawn.damageOverride);
+                    CreateEnemy(spawn.type, spawn.name, spawn.healthOverride, spawn.damageOverride, spawn.shieldPointOverride);
                 else
                     CreateEnemy(spawn.type, spawn.name);
             }
@@ -149,7 +159,7 @@ namespace Text_Adventure_Test
                         }
                         Console.WriteLine("What attack? \nInput \'q\' to quit");
 
-                        int weaponIndex = TextSets.ReadLineToString(playerAttackNames, true);
+                        int weaponIndex = TextSets.ReadLineToInt(playerAttackNames, true);
 
                         if (weaponIndex == -1)
                             continue;
@@ -163,7 +173,7 @@ namespace Text_Adventure_Test
                             Console.WriteLine($" > using: {playerAttackNames[weaponIndex]}");
                             Console.WriteLine("Which enemy?");
 
-                            int enemyIndex = TextSets.ReadLineToString(enemyClasses, false);
+                            int enemyIndex = TextSets.ReadLineToInt(enemyClasses, false);
 
                             Console.WriteLine("---------------------------------------------------------");
                             Console.WriteLine($"You dealt {playerTotalDamage} to {enemyClasses[enemyIndex].name}!");
@@ -241,7 +251,7 @@ namespace Text_Adventure_Test
                     }
                     else if (input == "3")
                     {
-                        int shieldPointsAmount = rng.Next(10, 31);
+                        int shieldPointsAmount = rng.Next(player.shieldPointRange[0], player.shieldPointRange[1] + 1);
                         Console.WriteLine("---------------------------------------------------------");
                         Console.WriteLine($"Your SP increases by {shieldPointsAmount}!");
                         Console.WriteLine($"{player.shieldPoints} SP -> {player.shieldPoints + shieldPointsAmount} SP");
@@ -270,7 +280,7 @@ namespace Text_Adventure_Test
                 {
                     Console.ForegroundColor = ConsoleColor.Red;
 
-                    int enemyIndex = turnOrder - 1;
+                    EnemyClass currentEnemy = enemyClasses[turnOrder - 1];
                     bool isAcceptableAction = true;
 
                     // 0 - Attack, 1 - Heal, 2 - Heal Others, 3 - Defend
@@ -280,7 +290,7 @@ namespace Text_Adventure_Test
                     // AI
                     do
                     {
-                        if (action == 1 && enemyClasses[enemyIndex].damageTaken == 0)
+                        if (action == 1 && currentEnemy.damageTaken == 0)
                             isAcceptableAction = false;
 
                         if (action == 2)
@@ -304,69 +314,71 @@ namespace Text_Adventure_Test
 
                     if (action == 0)
                     {
-                        Console.WriteLine($" > {enemyClasses[enemyIndex].name}'s turn");
-                        Console.WriteLine($" > {enemyClasses[enemyIndex].name} attacks");
+                        Console.WriteLine($" > {currentEnemy.name}'s turn");
+                        Console.WriteLine($" > {currentEnemy.name} attacks");
 
                         Console.WriteLine("---------------------------------------------------------");
-                        Console.WriteLine($"{enemyClasses[enemyIndex].name} dealt {enemyClasses[enemyIndex].damage} to you!");
+                        Console.WriteLine($"{currentEnemy.name} dealt {currentEnemy.damage} to you!");
 
                         if (player.shieldPoints == 0)
-                            Console.WriteLine($"{player.health} HP -> {player.health - enemyClasses[enemyIndex].damage} HP");
+                            Console.WriteLine($"{player.health} HP -> {player.health - currentEnemy.damage} HP");
 
                         if (player.shieldPoints > 0)
                         {
-                            Console.WriteLine($"{player.shieldPoints} SP -> {player.shieldPoints - enemyClasses[enemyIndex].damage} SP");
-                            if (player.shieldPoints - enemyClasses[enemyIndex].damage < 0)
+                            Console.WriteLine($"{player.shieldPoints} SP -> {player.shieldPoints - currentEnemy.damage} SP");
+                            if (player.shieldPoints - currentEnemy.damage < 0)
                             {
-                                Console.WriteLine($"{player.health} HP -> {player.health + (player.shieldPoints - enemyClasses[enemyIndex].damage)} HP");
+                                Console.WriteLine($"{player.health} HP -> {player.health + (player.shieldPoints - currentEnemy.damage)} HP");
                             }
                         }
 
-                        enemyClasses[enemyIndex].Attack(player);
+                        currentEnemy.Attack(player);
                     }
                     else if (action == 1)
                     {
                         int healAmount = rng.Next(2, 11);
-                        Console.WriteLine($" > {enemyClasses[enemyIndex].name}'s turn");
-                        Console.WriteLine($" > {enemyClasses[enemyIndex].name} heals themself");
+                        Console.WriteLine($" > {currentEnemy.name}'s turn");
+                        Console.WriteLine($" > {currentEnemy.name} heals themself");
 
                         Console.WriteLine("---------------------------------------------------------");
-                        Console.WriteLine($"{enemyClasses[enemyIndex].name} heals {healAmount} HP!");
-                        Console.WriteLine($"{enemyClasses[enemyIndex].health} HP -> {enemyClasses[enemyIndex].health + healAmount} HP");
+                        Console.WriteLine($"{currentEnemy.name} heals {healAmount} HP!");
+                        Console.WriteLine($"{currentEnemy.health} HP -> {currentEnemy.health + healAmount} HP");
 
-                        enemyClasses[enemyIndex].Heal(healAmount);
+                        currentEnemy.Heal(healAmount);
                     }
                     else if (action == 2)
                     {
                         int healAmount = rng.Next(2, 11);
-                        int enemyTarget = 0;
+                        EnemyClass enemyTarget = enemyClasses[0];
                         for (int i = 0; i < enemyClasses.Count; i++)
                         {
                             if (enemyClasses[i].damageTaken > 0)
-                            { enemyTarget = i; break; }
+                            { enemyTarget = enemyClasses[i]; break; }
                         }
 
-                        Console.WriteLine($" > {enemyClasses[enemyIndex].name}'s turn");
-                        Console.WriteLine($" > {enemyClasses[enemyIndex].name} heals {enemyClasses[enemyTarget].name}");
+                        Console.WriteLine($" > {currentEnemy.name}'s turn");
+                        Console.WriteLine($" > {currentEnemy.name} heals {enemyTarget.name}");
 
                         Console.WriteLine("---------------------------------------------------------");
-                        Console.WriteLine($"{enemyClasses[enemyTarget].name} heals {healAmount} HP!");
-                        Console.WriteLine($"{enemyClasses[enemyTarget].health} HP -> {enemyClasses[enemyTarget].health + healAmount} HP");
+                        Console.WriteLine($"{enemyTarget.name} heals {healAmount} HP!");
+                        Console.WriteLine($"{enemyTarget.health} HP -> {enemyTarget.health + healAmount} HP");
 
-                        enemyClasses[enemyIndex].HealTeamate(enemyClasses[enemyTarget], healAmount);
+                        currentEnemy.HealTeamate(enemyTarget, healAmount);
                     }
                     else if (action == 3)
                     {
-                        int shieldPointsAmount = rng.Next(10, 21);
-                        Console.WriteLine($" > {enemyClasses[enemyIndex].name}'s turn");
-                        Console.WriteLine($" > {enemyClasses[enemyIndex].name} defends");
+                        int shieldPointsAmount = rng.Next(currentEnemy.shieldPointRange[0], currentEnemy.shieldPointRange[1] + 1);
+                        Console.WriteLine($" > {currentEnemy.name}'s turn");
+                        Console.WriteLine($" > {currentEnemy.name} defends");
 
                         Console.WriteLine("---------------------------------------------------------");
-                        Console.WriteLine($"{enemyClasses[enemyIndex].name} increases their SP by {shieldPointsAmount}!");
-                        Console.WriteLine($"{enemyClasses[enemyIndex].shieldPoints} SP -> {enemyClasses[enemyIndex].shieldPoints + shieldPointsAmount} SP");
+                        Console.WriteLine($"{currentEnemy.name} increases their SP by {shieldPointsAmount}!");
+                        Console.WriteLine($"{currentEnemy.shieldPoints} SP -> {currentEnemy.shieldPoints + shieldPointsAmount} SP");
 
-                        enemyClasses[enemyIndex].Defend(shieldPointsAmount);
+                        currentEnemy.Defend(shieldPointsAmount);
                     }
+
+                    Thread.Sleep(500);
 
                     turnOrder++;
                     Console.WriteLine();
@@ -384,43 +396,210 @@ namespace Text_Adventure_Test
                         playerAttackCD[i]--;
                     }
                 }
-
-                Thread.Sleep(1000);
             }
 
             if (player.health > 0)
             {
                 Console.WriteLine("You Win!");
 
-                player.currency[0] += currentRound.goldReward;
-                player.currency[1] += currentRound.silverReward;
-                player.currency[2] += currentRound.copperReward;
+                player.currency += currentRound.currencyReward;
 
-                if (player.currency[2] > 100)
-                {
-                    player.currency[1] += player.currency[2] / 100;
-                    player.currency[2] %= 100;
-                }
-                if (player.currency[1] > 100)
-                {
-                    player.currency[0] += player.currency[1] / 100;
-                    player.currency[1] %= 100;
-                }
-
-                if (currentRound.goldReward > 0)
-                    Console.WriteLine($"You have gained {currentRound.goldReward} Gold!");
-                if (currentRound.silverReward > 0)
-                    Console.WriteLine($"You have gained {currentRound.silverReward} Silver!");
-                if (currentRound.copperReward > 0)
-                    Console.WriteLine($"You have gained {currentRound.copperReward} Copper!");
+                Console.WriteLine($"You earned {FormatCurrency(currentRound.currencyReward)}!");
             }
+
+            Thread.Sleep(1000);
         }
+
+        static void Upgrade()
+        {
+            string input = "";
+
+            Console.ForegroundColor = ConsoleColor.Yellow;
+
+            Console.WriteLine("=========================================================");
+            Console.WriteLine("     UPGRADES");
+            Console.WriteLine("=========================================================");
+
+            do
+            {
+                double costMultiplier = 1.5;
+
+                int damageUpgradeCosts = Convert.ToInt32(20 * Math.Pow(costMultiplier, upgrades[0]));
+                int healthUpgradeCosts = Convert.ToInt32(20 * Math.Pow(costMultiplier, upgrades[1]));
+                int minDefenceGainUpgradeCosts = Convert.ToInt32(500 * Math.Pow(costMultiplier, upgrades[2]));
+                int maxDefenceGainUpgradeCosts = Convert.ToInt32(500 * Math.Pow(costMultiplier, upgrades[3]));
+
+
+                Console.ForegroundColor = ConsoleColor.Yellow;
+
+                Console.WriteLine($"Current Currency: {FormatCurrency(player.currency)}");
+                Console.WriteLine("=========================================================");
+                Console.WriteLine($"1. Damage Upgrade {FormatCurrency(damageUpgradeCosts)}");
+                Console.WriteLine($"2. Health Upgrade {FormatCurrency(healthUpgradeCosts)}");
+                Console.WriteLine(player.shieldPointRange[0] < player.shieldPointRange[1] ?
+                    $"3. Min Shield Point Gain Upgrade {FormatCurrency(minDefenceGainUpgradeCosts)}" :
+                    $"3. Min Shield Point Gain Upgrade (Unavailable)");
+                Console.WriteLine($"4. Max Shield Point Gain Upgrade {FormatCurrency(maxDefenceGainUpgradeCosts)}");
+
+                Console.WriteLine("5. Finish Upgrading");
+                Console.WriteLine("=========================================================");
+                Console.WriteLine("<option>, \"<- place comma\" <amount (-1 for max)>. \"end with dot to skip wait\"");
+                Console.WriteLine("<option> \"if only once\"");
+
+                Console.ForegroundColor = ConsoleColor.White;
+
+                input = Console.ReadLine();
+
+                // Helper to grab the amount whether they typed "1" or "1, 5" or "1, -1."
+                int amount = 1;
+                if (input.IndexOf(',') == 1 && input.Length > 2)
+                {
+                    string numPart = input.Substring(2).Trim().TrimEnd('.');
+                    if (!int.TryParse(numPart, out amount))
+                        amount = 0; // Forces "Invalid amount!" if they typed "1, abc"
+                }
+
+                bool skipSleep = input.EndsWith(".");
+
+                if (input.StartsWith("1"))
+                {
+                    if (!BuyUpgrade("Damage Upgrade", "base damage", 20, costMultiplier, amount, 2, skipSleep, ref upgrades[0], ref player.damage))
+                        continue;
+                }
+                else if (input.StartsWith("2"))
+                {
+                    if (!BuyUpgrade("Health Upgrade", "max health", 20, costMultiplier, amount, 20, skipSleep, ref upgrades[1], ref player.health))
+                        continue;
+                }
+                else if (input.StartsWith("3"))
+                {
+                    if (player.shieldPointRange[0] >= player.shieldPointRange[1])
+                    {
+                        Console.WriteLine("Upgrade is unavailable because your min SP gain is equal to or greater than your max SP gain.");
+                        Thread.Sleep(2000);
+                        TextSets.BackLineTo(0, 3);
+                        continue;
+                    }
+
+                    if (!BuyUpgrade("Min SP Gain Upgrade", "min SP gain", 500, costMultiplier, amount, 5, skipSleep, ref upgrades[2], ref player.shieldPointRange[0]))
+                        continue;
+                }
+                else if (input.StartsWith("4"))
+                {
+                    if (!BuyUpgrade("Max SP Gain Upgrade", "max SP gain", 500, costMultiplier, amount, 5, skipSleep, ref upgrades[3], ref player.shieldPointRange[1]))
+                        continue;
+                }
+                else if (input != "5")
+                {
+                    TextSets.BackLineTo(0, 3);
+                    continue;
+                }
+
+                if (!input.EndsWith("."))
+                    Thread.Sleep(1000);
+
+                TextSets.BackLineTo(0, 3);
+            }
+            while (input != "5");
+        }
+
+        static string FormatCurrency(int totalCopper)
+        {
+            int gold = totalCopper / 10000;
+            int silver = (totalCopper / 100) % 100;
+            int copper = totalCopper % 100;
+
+            string result = "";
+            if (gold > 0) result += $"({gold} Gold)";
+            if (silver > 0) result += $"({silver} Silver)";
+            if (copper > 0) result += $"({copper} Copper)";
+
+            return result == "" ? " (Free)" : $"[{result}]";
+        }
+
+        static bool BuyUpgrade(
+            string upgradeName,
+            string statName,
+            int baseCost,
+            double costMultiplier,
+            int amount,
+            int statGain,
+            bool skipSleep,
+            ref int upgradeLevel,
+            ref int targetStat)
+            {
+                int cost = 0;
+
+                if (amount == -1)
+                {
+                    double currentTerm = Math.Pow(costMultiplier, upgradeLevel);
+                    double maxTerm = (player.currency * (costMultiplier - 1) / (double)baseCost) + currentTerm;
+
+                    amount = (int)Math.Floor(Math.Log(maxTerm) / Math.Log(costMultiplier)) - upgradeLevel;
+
+                    if (amount <= 0)
+                    {
+                        Console.WriteLine("Not enough money for even 1 upgrade!");
+                        Thread.Sleep(2000);
+                        TextSets.BackLineTo(0, 3);
+                        return false; // Replaces `continue;`
+                    }
+                }
+                else if (amount <= 0)
+                {
+                    Console.WriteLine("Invalid amount!");
+                    Thread.Sleep(2000);
+                    TextSets.BackLineTo(0, 3);
+                    return false; // Replaces `continue;`
+                }
+
+                try
+                {
+                    cost = Convert.ToInt32(baseCost * (
+                        Math.Pow(costMultiplier, upgradeLevel + amount) -
+                        Math.Pow(costMultiplier, upgradeLevel)) / (costMultiplier - 1));
+                }
+                catch (OverflowException)
+                {
+                    Console.WriteLine("Too much!!!");
+                    Thread.Sleep(2000);
+                    TextSets.BackLineTo(0, 3);
+                    return false; // Replaces `continue;`
+                }
+
+                if (player.currency >= cost)
+                {
+                    player.currency -= cost;
+                    targetStat += statGain * amount;
+                    upgradeLevel += amount;
+
+                    Console.ForegroundColor = ConsoleColor.Green;
+                    Console.WriteLine($"That costed {FormatCurrency(cost)}!");
+                    Console.WriteLine($"{FormatCurrency(player.currency + cost)} -> {FormatCurrency(player.currency)}");
+                    Console.ForegroundColor = ConsoleColor.White;
+
+                    Console.WriteLine($"You bought a {upgradeName} {amount}x! Your {statName} increased by {statGain * amount}.");
+                    Console.WriteLine($"{targetStat - statGain * amount} -> {targetStat}");
+
+                    if (!skipSleep)
+                        Thread.Sleep(2000);
+
+                    return true;
+                }
+                else
+                {
+                    Console.WriteLine($"Not enough Currency! ({FormatCurrency(cost)})");
+                    Thread.Sleep(2000);
+                    return false;
+                }
+            }
     }
 
 
     class Class
     {
         public double attackMultiplier = 1;
+        public int[] shieldPointRange = { 0 , 0 };
         public int health, maxHealth, damage, shieldPoints;
         public int damageTaken = 0;
 
@@ -462,13 +641,14 @@ namespace Text_Adventure_Test
     class PlayerClass : Class
     {
         // 0 - Gold, 1 - Silver, 2 - Bronze. Conversion: 1 Gold = 100 Silver, 1 Silver = 100 Bronze
-        public int[] currency = new int[3]; 
+        public int currency = 0; 
 
-        public PlayerClass(int health, int damage)
+        public PlayerClass(int health, int damage, int[] defenceRange)
         {
             this.health = health;
             this.maxHealth = health;
             this.damage = damage;
+            this.shieldPointRange = defenceRange;
         }
 
         public void Attack(EnemyClass enemy)
@@ -481,13 +661,14 @@ namespace Text_Adventure_Test
     {
         public string type, name;
 
-        public EnemyClass(int health, int damage, string type, string name)
+        public EnemyClass(string type, string name, int health, int damage, int[] defenceRange)
         {
+            this.type = type;
+            this.name = name;
             this.health = health;
             this.maxHealth = health;
             this.damage = damage;
-            this.type = type;
-            this.name = name;
+            this.shieldPointRange = defenceRange;
         }
 
         public void Attack(PlayerClass player)

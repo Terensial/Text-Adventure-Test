@@ -35,7 +35,7 @@ namespace Text_Adventure_Test
         }
         public static void BackLineTo(int left, int top)
         {
-            for (int i = Console.CursorTop; i >= 0; i--)
+            for (int i = Console.CursorTop; i >= top; i--)
             {
                 Console.CursorLeft = 0;
                 Console.CursorTop = i;
@@ -48,7 +48,7 @@ namespace Text_Adventure_Test
             Console.CursorTop = top;
         }
 
-        public static int ReadLineToString<T>(List<T> list, bool quitOption)
+        public static int ReadLineToInt<T>(List<T> list, bool quitOption)
         {
             string input = "";
             bool isInt = false;
