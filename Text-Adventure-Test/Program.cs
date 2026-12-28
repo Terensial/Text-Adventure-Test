@@ -16,6 +16,7 @@ namespace Text_Adventure_Test
         {
             Normal,
             Healer,
+            Debuffer,
             Boss
         }
         enum PlayerClassType
@@ -43,6 +44,7 @@ namespace Text_Adventure_Test
         static int round = 1;
         public static double difficultyMultiplier = 1.0; // 0.7 = Easy, 1.0 = Normal, 1.3 = Hard
         public static double rewardMultiplier = 1.0;
+        static bool hasDied = false;
         
         static void CreateEnemy(EnemyType enemyType, string name)
         {
@@ -154,20 +156,36 @@ namespace Text_Adventure_Test
                             endlessRoundNum++;
                         }
                     }
+                    else
+                    {
+                        Console.WriteLine("You chose not to enter Endless Mode.");
+                        Console.WriteLine("Would you like to try again? (y/n)");
+                        string retryChoice = Console.ReadLine().Trim().ToLower();
+                        if (retryChoice == "y")
+                            continue;
+                        
+                        break;
+                    }
                 }
-                else
+                else // Retry Script
                 {
                     Console.WriteLine("Press any key to retry again...");
                     Console.ReadKey(true);
+                    hasDied = true;
                 }
             }
         }
 
         static void StartGame()
         {
-            Console.WriteLine("Welcome to the Text Adventure Game!");
-            Console.WriteLine("Made by Terensial and hindered by TungTungTungIMSURE");
-            Console.WriteLine("Press any key to continue...");
+            TextScripts.CenterText("Welcome to the Text Adventure Game!");
+            TextScripts.CenterText("");
+            TextScripts.CenterText("Credits:");
+            TextScripts.CenterText("");
+            TextScripts.CenterText("Made by Terensial and hindered by TungTungTungIMSURE");
+            TextScripts.CenterText("");
+            TextScripts.CenterText("");
+            TextScripts.CenterText("Press any key to continue...");
             Console.ReadKey(true);
             Console.Clear();
 
@@ -176,7 +194,7 @@ namespace Text_Adventure_Test
             Console.ReadKey(true);
             TextSets.BackLineTo(0, 1);
 
-            TextScripts.WriteSpeech("Pillars are extending into the skies surrounding you...");
+            TextScripts.WriteSpeech("Pillars extend into the skies surrounding you...");
             Console.WriteLine("Press any key to continue...");
             Console.ReadKey(true);
             TextSets.BackLineTo(0, 2);
@@ -185,7 +203,6 @@ namespace Text_Adventure_Test
             Console.WriteLine("1. Left Pillar");
             Console.WriteLine("2. Middle Pillar");
             Console.WriteLine("3. Right Pillar");
-            Console.WriteLine("4. Suspicous Pillar");
             string choice = "";
 
             bool isChosePath = false;
@@ -197,63 +214,43 @@ namespace Text_Adventure_Test
 
                 if (choice == "1")
                 {
-                    string pillarName = "Left Pillar";
-                    int maxHealth = 120;
-                    int baseDamage = 10;
-                    int[] shiledPointRange = new int[] { 10, 30 };
-                    int[] healingRange = new int[] { 10, 15 };
-                    
-                    TextScripts.WriteSpeech($"You approach the {pillarName}...");
-                    TextScripts.WriteSpeech($"You see a sign at the base: \"Path of the Mage.\"");
-                    Console.WriteLine($" | HP: {maxHealth}, DMG: {baseDamage}, SP RANGE: {shiledPointRange[0]} - {shiledPointRange[1]}, HEALING RANGE: {healingRange[0]} - {healingRange[1]} |");
+                    TextScripts.WriteSpeech($"You approach the Left Pillar...");
+                    TextScripts.WriteSpeech($"You see a sign at the base: \"Path of the Warrior.\"");
+                    Console.WriteLine($" | HP: 120, DMG: 10, SP RANGE: 10 - 30, HEALING RANGE: 10 - 15 |");
                     Console.WriteLine("Do you want to proceed? (y/n)");
 
-                    isChosePath = PillarEncounter(PlayerClassType.Warrior, pillarName, maxHealth, baseDamage, shiledPointRange, healingRange);
+                    string speech = "The Path of the Warrior resonates, great power flows through you";
+                    isChosePath = PillarEncounter(PlayerClassType.Warrior, speech);
                 }
                 else if (choice == "2")
                 {
-                    string pillarName = "Middle Pillar";
-                    int maxHealth = 60;
-                    int baseDamage = 20;
-                    int[] shiledPointRange = new int[] { 20, 40 };
-                    int[] healingRange = new int[] { 10, 25 };
-
-                    TextScripts.WriteSpeech($"You approach the {pillarName}...");
-                    TextScripts.WriteSpeech($"You see a sign at the base: \"Path of the Mage.\"");
-                    Console.WriteLine($" | HP: {maxHealth}, DMG: {baseDamage}, SP RANGE: {shiledPointRange[0]} - {shiledPointRange[1]}, HEALING RANGE: {healingRange[0]} - {healingRange[1]} |");
+                    TextScripts.WriteSpeech($"You approach the Middle Pillar...");
+                    TextScripts.WriteSpeech($"You see a sign at the base: \"Path of the Archer.\"");
+                    Console.WriteLine($" | HP: 60, DMG: 20, SP RANGE: 20 - 40, HEALING RANGE: 10 - 25 |");
                     Console.WriteLine("Do you want to proceed? (y/n)");
-
-                    isChosePath = PillarEncounter(PlayerClassType.Archer, pillarName, maxHealth, baseDamage, shiledPointRange, healingRange);
+    
+                    string speech = "The Path of the Archer resonates, great power flows through you";
+                    isChosePath = PillarEncounter(PlayerClassType.Archer, speech);
                 }
                 else if (choice == "3")
                 {
-                    string pillarName = "Right Pillar";
-                    int maxHealth = 40;
-                    int baseDamage = 30;
-                    int[] shiledPointRange = new int[] { 0, 50 };
-                    int[] healingRange = new int[] { 0, 35 };
-
-                    TextScripts.WriteSpeech($"You approach the {pillarName}...");
+                    TextScripts.WriteSpeech($"You approach the Right Pillar...");
                     TextScripts.WriteSpeech($"You see a sign at the base: \"Path of the Mage.\"");
-                    Console.WriteLine($" | HP: {maxHealth}, DMG: {baseDamage}, SP RANGE: {shiledPointRange[0]} - {shiledPointRange[1]}, HEALING RANGE: {healingRange[0]} - {healingRange[1]} |");
+                    Console.WriteLine($" | HP: 40, DMG: 30, SP RANGE: 0 - 50, HEALING RANGE: 0 - 35 |");
                     Console.WriteLine("Do you want to proceed? (y/n)");
 
-                    isChosePath = PillarEncounter(PlayerClassType.Mage, pillarName, maxHealth, baseDamage, shiledPointRange, healingRange);
+                    string speech = "The Path of the Mage resonates, great power flows through you";
+                    isChosePath = PillarEncounter(PlayerClassType.Mage, speech);
                 }
-                else if (choice.StartsWith("AllOnRed2"))
+                else if (choice.StartsWith("AllOnRed2") && !hasDied)
                 {
-                    string pillarName = "Suspicious Pillar";
-                    int maxHealth = -1;
-                    int baseDamage = -1;
-                    int[] shiledPointRange = new int[] { -1, -1 };
-                    int[] healingRange = new int[] { -1, -1 };
-                    
-                    TextScripts.WriteSpeech($"You approach the {pillarName}?...");
-                    TextScripts.WriteSpeech("You see a roulette wheeel at the base, its inscirbed with: \"Path of the Gambler.\"");
-                    Console.WriteLine(" | HP: Idk, DMG: this is, SP RANGE: pure rng , HEALING RANGE: put it all on red |");
+                    TextScripts.WriteSpeech($"You approach the Suspicious?...");
+                    TextScripts.WriteSpeech("You see a roulette wheel at the base, its inscribed with: \"Path of the Gambler.\"");
+                    Console.WriteLine(" | HP: ???, DMG: ???, SP RANGE: ???, HEALING RANGE: ??? |");
                     Console.WriteLine("Do you want to put it all on red? (y/n)");
 
-                    isChosePath = PillarEncounter(PlayerClassType.Gambler, pillarName, maxHealth, baseDamage, shiledPointRange, healingRange);
+                    string speech = "You bet it all on black";
+                    isChosePath = PillarEncounter(PlayerClassType.Gambler, speech);
                 }
                 else
                 {
@@ -305,14 +302,14 @@ namespace Text_Adventure_Test
             while (!isChosePath);
         }
 
-        static bool PillarEncounter(PlayerClassType playerClass, string pillarName, int hp, int dmg, int[] spRange, int[] healingRange)
+        static bool PillarEncounter(PlayerClassType playerClass, string speech)
         {
             string choice = Console.ReadKey(true).KeyChar.ToString().ToLower();
             Console.CursorLeft = 0;
             switch (choice)
             {
                 case "y":
-                    TextScripts.WriteSpeech($"You connect with the {pillarName}...");
+                    TextScripts.WriteSpeech($"{speech}...");
                     CreatePlayer(playerClass);
                     return true;
                 case "n":
@@ -358,9 +355,9 @@ namespace Text_Adventure_Test
                     player.type = "Mage";
                     break;
                 case PlayerClassType.Gambler:
-                    player = new PlayerClass(rng.Next(0, 1001), rng.Next(0, 1001), new int[] { rng.Next(-1000, 100), rng.Next(101, 1000) }, new int[] { rng.Next(-1000, 100), rng.Next(101, 1000) });
+                    player = new PlayerClass(rng.Next( -2147483648, 2147483647), 0, new int[] { rng.Next(-1000, 100), rng.Next(101, 1000) }, new int[] { rng.Next(-1000, 100), rng.Next(101, 1000) });
                     player.AddAttacks(
-                        new List<string> { "Random", "Random", "Random", },
+                        new List<string> { "Random", "Random", "Random" },
                         new List<int> { 1, 1, 1 },
                         new List<AttackType> { 
                             rng.Next(0, 2) == 0 ? AttackType.Single : AttackType.Area,
@@ -476,7 +473,7 @@ namespace Text_Adventure_Test
                         {
                             int playerTotalDamage = Convert.ToInt32(player.damage * player.attackMultiplier);
 
-                            TextSets.BackLine(50, 5);
+                            TextSets.BackLine(50, 3 + player.attackNames.Count);
 
                             Console.WriteLine($" > using: {player.attackNames[weaponIndex]}");
 

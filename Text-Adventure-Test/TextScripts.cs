@@ -5,6 +5,8 @@ namespace Text_Adventure_Test
 {
     public class TextScripts
     {
+        const int speed = 50;
+
         // Speech
         /// <summary>
         /// Writes it like a speech.
@@ -13,7 +15,6 @@ namespace Text_Adventure_Test
         public static void WriteSpeech(string text)
         {
             string newtext = text;
-            const int speed = 85;
 
             for (int i = 0; i < text.Length; i++)
             {
@@ -32,7 +33,6 @@ namespace Text_Adventure_Test
         public static void WriteSpeech(string text, int linestop)
         {
             string newtext = text;
-            const int speed = 85;
             int stop = 0;
 
             for (int i = 0; i < linestop; i++)
@@ -64,7 +64,6 @@ namespace Text_Adventure_Test
         public static void WriteSpeech(string text, int linestop, int rest)
         {
             string newtext = text;
-            const int speed = 85;
             int stop = 0;
 
             for (int i = 0; i < linestop; i++)
@@ -110,8 +109,6 @@ namespace Text_Adventure_Test
 
             Console.SetCursorPosition(middleCursorPos, top);
 
-            const int speed = 85;
-
             for (int i = 0; i < text.Length; i++)
             {
                 Console.Write(text[i]);
@@ -130,7 +127,6 @@ namespace Text_Adventure_Test
             Console.SetCursorPosition(middleCursorPos, top);
 
             string newtext = text;
-            const int speed = 85;
             int stop = 0;
 
             for (int i = 0; i < linestop; i++)
@@ -162,7 +158,6 @@ namespace Text_Adventure_Test
             Console.SetCursorPosition(middleCursorPos, top);
 
             string newtext = text;
-            const int speed = 85;
             int stop = 0;
 
             for (int i = 0; i < linestop; i++)
@@ -255,8 +250,6 @@ namespace Text_Adventure_Test
 
         public static void WriteSpeechLines(int lines, string text)
         {
-            const int speed = 85;
-
             for (int h = 0; h < lines; h++)
             {
                 for (int i = 0; i < text.Length; i++)
@@ -270,7 +263,6 @@ namespace Text_Adventure_Test
         public static void WriteSpeechLines(int lines, string text, int linestop)
         {
             string newtext = text;
-            const int speed = 85;
             int stop = 0;
 
             for (int i = 0; i < linestop; i++)
