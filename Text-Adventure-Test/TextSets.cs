@@ -48,7 +48,7 @@ namespace Text_Adventure_Test
             Console.CursorTop = top;
         }
 
-        public static int ReadLineToInt<T>(List<T> list, bool quitOption)
+        public static int ReadLineToInt<T>(List<T> list, bool quitOption, int backLine = 6)
         {
             string input = "";
             bool isInt = false;
@@ -92,11 +92,26 @@ namespace Text_Adventure_Test
             // Handles the case where the user inputs 'q' to quit the attack selection.
             if (quitOption && input == "q")
             {
-                TextSets.BackLine(30, 6);
+                TextSets.BackLine(30, backLine);
                 return -1; // Return -1 to indicate that the user chose to quit.
             }
 
             return indexChoice;
+        }
+
+        public static void WarningText(string text)
+        {
+            Console.ForegroundColor = ConsoleColor.DarkYellow;
+            Console.WriteLine(text);
+            Thread.Sleep(1000);
+            Console.ResetColor();
+        }
+        public static void WarningText(string text, int delay)
+        {
+            Console.ForegroundColor = ConsoleColor.DarkYellow;
+            Console.WriteLine(text);
+            Thread.Sleep(delay);
+            Console.ResetColor();
         }
     }
 }

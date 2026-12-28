@@ -37,61 +37,74 @@ namespace Text_Adventure_Test
         static Random rng = new Random();
 
         static List<EnemyClass> enemyClasses = new List<EnemyClass>();
-        static PlayerClass player = new PlayerClass(0, 0, new int[] { 0, 0 }, new int[] { 0, 0 });
-        // Template Stats HP, DMG, SP RANGE, HEALING RANGE
-        static int[] upgrades = { 0, 0, 0, 0 }; // 0 - Damage, 1 - Health, 2 - Min Shield Point Gain, 3 - Max Shield Point Gain
+        static PlayerClass player = new PlayerClass(0, new int[] { 0, 0 }, new int[] { 0, 0 });
+        // Template Stats HP, SP RANGE, HEALING RANGE
+        static int[] upgrades = { 0, 0, 0 }; // 0 - Health, 1 - Min Shield Point Gain, 2 - Max Shield Point Gain
 
         static int round = 1;
         public static double difficultyMultiplier = 1.0; // 0.7 = Easy, 1.0 = Normal, 1.3 = Hard
         public static double rewardMultiplier = 1.0;
         static bool hasDied = false;
         
-        static void CreateEnemy(EnemyType enemyType, string name)
+        static void CreateEnemy(
+        EnemyType enemyType,
+        string name,
+        int? health = null,
+        int? damage = null,
+        int[] shieldPointRange = null,
+        int[] healingRange = null,
+        double[] aiActionProbabilities = null)
         {
-            int health, damage;
-            int[] shieldPointRange;
-            string type;
+            int defaultHealth;
+            int defaultDamage;
+            double[] defaultAI; // Attack, Heal Self, Heal Others, Defend
+            string type = enemyType.ToString(); // Automatically becomes "Normal", "Boss", etc.!
 
             switch (enemyType)
             {
                 case EnemyType.Boss:
-                    health = 500;
-                    damage = 20;
-                    shieldPointRange = new int[] { 5, 20 };
-                    type = "Boss";
+                    defaultHealth = 500;
+                    defaultDamage = 20;
+                    defaultAI = new double[] { 0.5, 0.1, 0.1, 0.3 };
                     break;
-                default:
-                    health = 35;
-                    damage = 5;
-                    shieldPointRange = new int[] { 5, 20 };
-                    type = "Normal";
+                case EnemyType.Healer:
+                    defaultHealth = 35;
+                    defaultDamage = 5;
+                    defaultAI = new double[] { 0.1, 0.2, 0.4, 0.3 };
+                    break;
+                case EnemyType.Debuffer:
+                    defaultHealth = 35;
+                    defaultDamage = 5;
+                    defaultAI = new double[] { 0.3, 0.2, 0.2, 0.3 };
+                    break;
+                default: // EnemyType.Normal
+                    defaultHealth = 35;
+                    defaultDamage = 5;
+                    defaultAI = new double[] { 0.3, 0.2, 0.2, 0.3 };
                     break;
             }
 
-            health = Math.Max(1, Convert.ToInt32(health * difficultyMultiplier));
-            damage = Math.Max(1, Convert.ToInt32(damage * difficultyMultiplier));
+            // 2. Use custom stats if passed, otherwise fall back to the switch defaults
+            int finalHealth = health ?? defaultHealth;
+            int finalDamage = damage ?? defaultDamage;
+            double[] finalAI = aiActionProbabilities ?? defaultAI;
 
-            EnemyClass enemy = new EnemyClass(type, name, health, damage, shieldPointRange);
-            enemyClasses.Add(enemy);
-        }
-        static void CreateEnemy(EnemyType enemyType, string name, int health, int damage, int[] shieldPointRange)
-        {
-            string type;
-
-            switch (enemyType)
+            // 3. Fill in any missing arrays with defaults
+            if (shieldPointRange == null)
             {
-                case EnemyType.Boss:
-                    type = "Boss";
-                    break;
-                default:
-                    type = "Normal";
-                    break;
+                shieldPointRange = new int[] { 5, 10 };
+            }
+            if (healingRange == null)
+            {
+                healingRange = new int[] { 1, 15 };
             }
 
-            health = Math.Max(1, Convert.ToInt32(health * difficultyMultiplier));
-            damage = Math.Max(1, Convert.ToInt32(damage * difficultyMultiplier));
+            // 4. Apply difficulty scaling
+            finalHealth = Math.Max(1, Convert.ToInt32(finalHealth * difficultyMultiplier));
+            finalDamage = Math.Max(1, Convert.ToInt32(finalDamage * difficultyMultiplier));
 
-            EnemyClass enemy = new EnemyClass(type, name, health, damage, shieldPointRange);
+            // 5. Create and add to the active battle list
+            EnemyClass enemy = new EnemyClass(type, name, finalHealth, finalDamage, shieldPointRange, healingRange, finalAI);
             enemyClasses.Add(enemy);
         }
 
@@ -102,9 +115,13 @@ namespace Text_Adventure_Test
             while (true)
             {
                 Console.Clear();
-                Console.ForegroundColor = ConsoleColor.White;
+                Console.ResetColor();
 
-                StartGame();
+                // StartGame();
+
+                CreatePlayer(PlayerClassType.Warrior); // Default to Warrior for testing purposes
+                DifficultySelect(DifficultyType.Normal); // Default to Normal for testing purposes
+
 
                 TextSets.BackLineTo(0, 0);
 
@@ -254,8 +271,7 @@ namespace Text_Adventure_Test
                 }
                 else
                 {
-                    Console.WriteLine("Invalid choice. Please choose again.");
-                    Thread.Sleep(1000);
+                    TextSets.WarningText("Invalid choice. Please choose again.");
                     TextSets.BackLine(50, 1);
                 }
             }
@@ -293,11 +309,11 @@ namespace Text_Adventure_Test
                         isChosePath = true;
                         break;
                     default:
-                        Console.WriteLine("Invalid choice. Please choose again.");
-                        Thread.Sleep(1000);
+                        TextSets.WarningText("Invalid choice. Please choose again.");
                         TextSets.BackLine(50, 1);
                         continue;
                 }
+                Thread.Sleep(500);
             }
             while (!isChosePath);
         }
@@ -311,6 +327,7 @@ namespace Text_Adventure_Test
                 case "y":
                     TextScripts.WriteSpeech($"{speech}...");
                     CreatePlayer(playerClass);
+                    Thread.Sleep(500);
                     return true;
                 case "n":
                     TextScripts.WriteSpeech("You decide to go back.");
@@ -318,8 +335,7 @@ namespace Text_Adventure_Test
                     TextSets.BackLineTo(0, 6);
                     return false;
                 default:
-                    Console.WriteLine("Invalid choice. Please choose again.");
-                    Thread.Sleep(1000);
+                    TextSets.WarningText("Invalid choice. Please choose again.");
                     TextSets.BackLineTo(0, 6);
                     return false;   
             }
@@ -331,41 +347,45 @@ namespace Text_Adventure_Test
             {
                 case PlayerClassType.Warrior:
                     // Health, Damage, Min/Max Shield Range, Min/Max Healing Range
-                    player = new PlayerClass(120, 10, new int[] { 10, 30 }, new int[] { 10, 15 });
-                    player.AddAttacks(
-                        new List<string> { "Slash", "Cleave" },
-                        new List<int> { 1, 3 },
-                        new List<AttackType> { AttackType.Single, AttackType.Area });
-                    player.type = "Warrior";
+                    player = new PlayerClass(120, new int[] { 10, 30 }, new int[] { 10, 15 });
+                    player.AddWeapon("Wooden Sword", new List<WeaponAttack> 
+                    { 
+                        new WeaponAttack("Slash", 12, 1, AttackType.Single),
+                        new WeaponAttack("Cleave", 7, 3, AttackType.Area)
+                    });
+                    player.AddWeapon("Test Weapon", new List<WeaponAttack>
+                    {
+                        new WeaponAttack("Punch", 12, 1, AttackType.Single),
+                    });
                     break;
                 case PlayerClassType.Archer:
-                    player = new PlayerClass(60, 20, new int[] { 20, 40 }, new int[] { 10, 25 });
-                    player.AddAttacks(
-                        new List<string> { "Arrow Shot", "Arrow Rain" },
-                        new List<int> { 1, 3 },
-                        new List<AttackType> { AttackType.Single, AttackType.Area });
-                    player.type = "Archer";
+                    player = new PlayerClass(60, new int[] { 20, 40 }, new int[] { 10, 25 });
+                    player.AddWeapon("Wooden Bow", new List<WeaponAttack> 
+                    { 
+                        new WeaponAttack("Arrow Shot", 20, 1, AttackType.Single),
+                        new WeaponAttack("Arrow Rain", 10, 3, AttackType.Area)
+                    });
                     break;
                 case PlayerClassType.Mage:
-                    player = new PlayerClass(40, 30, new int[] { 0, 50 }, new int[] { 0, 35 });
-                    player.AddAttacks(
-                        new List<string> { "Magic Missile", "Icicle Barrage" },
-                        new List<int> { 1, 3 },
-                        new List<AttackType> { AttackType.Single, AttackType.Area });
-                    player.type = "Mage";
+                    player = new PlayerClass(40, new int[] { 0, 50 }, new int[] { 0, 35 });
+                    player.AddWeapon("Wooden Staff", new List<WeaponAttack>
+                    {
+                        new WeaponAttack("Fireball", 25, 1, AttackType.Single),
+                        new WeaponAttack("Lightning Bolt", 15, 3, AttackType.Area)
+                    });
                     break;
+
                 case PlayerClassType.Gambler:
-                    player = new PlayerClass(rng.Next( -2147483648, 2147483647), 0, new int[] { rng.Next(-1000, 100), rng.Next(101, 1000) }, new int[] { rng.Next(-1000, 100), rng.Next(101, 1000) });
-                    player.AddAttacks(
-                        new List<string> { "Random", "Random", "Random" },
-                        new List<int> { 1, 1, 1 },
-                        new List<AttackType> { 
-                            rng.Next(0, 2) == 0 ? AttackType.Single : AttackType.Area,
-                            rng.Next(0, 2) == 0 ? AttackType.Single : AttackType.Area,
-                            rng.Next(0, 2) == 0 ? AttackType.Single : AttackType.Area });
-                    player.type = "Gambler";
+                    player = new PlayerClass(rng.Next( -2147483648, 2147483647), new int[] { rng.Next(-1000, 100), rng.Next(101, 1000) }, new int[] { rng.Next(-1000, 100), rng.Next(101, 1000) });
+                    player.AddWeapon("Mystery Gun", new List<WeaponAttack>
+                    {
+                        new WeaponAttack("Random???", 0, 1, rng.Next(0, 2) == 0 ? AttackType.Single : AttackType.Area),
+                        new WeaponAttack("Random???", 0, 1, rng.Next(0, 2) == 0 ? AttackType.Single : AttackType.Area),
+                        new WeaponAttack("Random???", 0, 1, rng.Next(0, 2) == 0 ? AttackType.Single : AttackType.Area)
+                    }); 
                     break;
             }
+            player.type = type.ToString();
         }
         static void DifficultySelect(DifficultyType difficulty)
         {
@@ -390,16 +410,23 @@ namespace Text_Adventure_Test
                 difficultyMultiplier = 1.3;
                 rewardMultiplier = 1.25;
             }
+
+            Thread.Sleep(500);
         }
 
         static void ResetPlayer()
         {
             player.shieldPoints = 0;
             player.attackMultiplier = 1;
-            player.health = player.maxHealth;
+            player.health += Convert.ToInt32(player.maxHealth * 0.25); // Restore 25% of max health
 
-            for (int i = 0; i < player.attackCD.Count; i++)
-                player.attackCD[i] = 0;
+            foreach (Weapon weapon in player.weapons)
+            {
+                foreach (WeaponAttack atk in weapon.attacks)
+                {
+                    atk.cooldown = 0;
+                }
+            }
         }
         static void ShowStats()
         {
@@ -409,9 +436,10 @@ namespace Text_Adventure_Test
             Console.WriteLine("     STATS");
             Console.WriteLine("=========================================================");
             Console.WriteLine($" {player.type}");
-            Console.WriteLine($" HP: {player.health} / {player.maxHealth} + {player.shieldPoints} SP , Damage: {player.damage}");
-            Console.WriteLine($" Attack Multiplier: {(decimal)player.attackMultiplier}x");
+            Console.WriteLine($" HP: {player.health} / {player.maxHealth} + {player.shieldPoints} SP");
+            Console.WriteLine($" Attack Multiplier: {player.attackMultiplier}");
             Console.WriteLine($" SP Gain Range: {player.shieldPointRange[0]} - {player.shieldPointRange[1]}");
+            Console.WriteLine($" Healing Range: {player.healingRange[0]} - {player.healingRange[1]}");
             Console.WriteLine("=========================================================");
             foreach (EnemyClass enemy in enemyClasses)
             {
@@ -420,7 +448,7 @@ namespace Text_Adventure_Test
                 Console.WriteLine();
             }
 
-            Console.ForegroundColor = ConsoleColor.White;
+            Console.ResetColor();
         }
 
         static void Battle(Rounds currentRound)
@@ -430,10 +458,15 @@ namespace Text_Adventure_Test
             // Spawn enemies from the Rounds object
             foreach (EnemySpawn spawn in currentRound.enemies)
             {
-                if (spawn.hasOverrides)
-                    CreateEnemy(spawn.type, spawn.name, spawn.healthOverride, spawn.damageOverride, spawn.shieldPointOverride);
-                else
-                    CreateEnemy(spawn.type, spawn.name);
+                CreateEnemy(
+                    spawn.type,
+                    spawn.name,
+                    spawn.healthOverride,
+                    spawn.damageOverride,
+                    spawn.shieldPointOverride,
+                    spawn.healingRangeOverride,
+                    spawn.aiActionProbabilitiesOverride
+                    );
             }
 
             ShowStats();
@@ -455,27 +488,59 @@ namespace Text_Adventure_Test
                     if (input == "1")
                     {
                         TextSets.BackLine(20, 5);
-                        for (int i = 0; i < player.attackNames.Count; i++)
+
+                        // 1. Build a flat list of all attacks so 1, 2, 3, 4... maps cleanly to ReadLineToInt!
+                        List<WeaponAttack> allAttacks = new List<WeaponAttack>();
+                        List<Weapon> attackOwners = new List<Weapon>();
+                        int totalMenuLines = 1;
+
+                        Console.ForegroundColor = ConsoleColor.Cyan;
+                        for (int i = 0; i < player.weapons.Count; i++)
                         {
-                            Console.WriteLine(player.attackCD[i] == 0 ? 
-                                $"{i + 1}. {player.attackNames[i]} | Available" : 
-                                $"{i + 1}. {player.attackNames[i]} | {player.attackCD[i]} turns left"
-                                );
+                            Console.WriteLine($" > {player.weapons[i].name}");
+                            totalMenuLines++;
+
+                            for (int j = 0; j < player.weapons[i].attacks.Count; j++)
+                            {
+                                WeaponAttack atk = player.weapons[i].attacks[j];
+                                allAttacks.Add(atk);
+                                attackOwners.Add(player.weapons[i]);
+
+                                int displayNumber = allAttacks.Count;
+                                string cdText = atk.cooldown > 0 ? $"Cooldown: {atk.cooldown}" : "Ready";
+                                Console.WriteLine($"   {displayNumber}. {atk.adjective} | {cdText}");
+                                Console.WriteLine($"      {atk.damage} damage ({atk.type})");
+                                totalMenuLines += 2;
+                            }
                         }
-                        Console.WriteLine("What attack? \nInput \'q\' to quit");
+                        Console.ResetColor();
 
-                        int weaponIndex = TextSets.ReadLineToInt(player.attackNames, true);
+                        Console.WriteLine("What attack? \nInput 'q' to quit");
+                        totalMenuLines += 2;
 
-                        if (weaponIndex == -1)
+                        int attackChoice = TextSets.ReadLineToInt(allAttacks, true, totalMenuLines + 1);
+
+                        if (attackChoice == -1)
                             continue;
 
-                        if (player.attackTypes[weaponIndex] == AttackType.Single)
+                        Weapon chosenWeapon = attackOwners[attackChoice];
+                        WeaponAttack chosenAttack = allAttacks[attackChoice];
+
+                        // Prevent using a move that is still on cooldown!
+                        if (chosenAttack.cooldown > 0)
                         {
-                            int playerTotalDamage = Convert.ToInt32(player.damage * player.attackMultiplier);
+                            TextSets.WarningText($"{chosenWeapon.name} ({chosenAttack.adjective}) is on cooldown for {chosenAttack.cooldown} more turn(s)!");
+                            TextSets.BackLine(70, totalMenuLines + 2);
+                            continue;
+                        }
 
-                            TextSets.BackLine(50, 3 + player.attackNames.Count);
+                        if (chosenAttack.type == AttackType.Single)
+                        {
+                            int playerTotalDamage = Convert.ToInt32(chosenAttack.damage * player.attackMultiplier);
 
-                            Console.WriteLine($" > using: {player.attackNames[weaponIndex]}");
+                            TextSets.BackLine(50, totalMenuLines);
+
+                            Console.WriteLine($" > using: {chosenWeapon.name} ({chosenAttack.adjective}) | {chosenAttack.damage} damage");
 
                             int enemyIndex = 0;
 
@@ -485,53 +550,25 @@ namespace Text_Adventure_Test
                                 enemyIndex = TextSets.ReadLineToInt(enemyClasses, false);
                             }
 
+                            EnemyClass targetEnemy = enemyClasses[enemyIndex];
+
                             Console.WriteLine("---------------------------------------------------------");
-                            Console.WriteLine($"You dealt {playerTotalDamage} to {enemyClasses[enemyIndex].name}!");
+                            Console.WriteLine($"You dealt {playerTotalDamage} to {targetEnemy.name}!");
 
-                            if (enemyClasses[enemyIndex].shieldPoints == 0)
-                            {
-                                Console.WriteLine($"{enemyClasses[enemyIndex].health} HP -> " +
-                                    $"{enemyClasses[enemyIndex].health - playerTotalDamage} HP");
-                            }
-                            else
-                            {
-                                Console.WriteLine($"{enemyClasses[enemyIndex].shieldPoints} SP -> " +
-                                    $"{enemyClasses[enemyIndex].shieldPoints - playerTotalDamage} SP");
-
-                                if (enemyClasses[enemyIndex].shieldPoints - playerTotalDamage < 0)
-                                {
-                                    Console.WriteLine($"{enemyClasses[enemyIndex].health} HP -> " +
-                                        $"{enemyClasses[enemyIndex].health + (enemyClasses[enemyIndex].shieldPoints - playerTotalDamage)} HP");
-                                }
-                            }
-
-                            player.Attack(enemyClasses[enemyIndex], playerTotalDamage);
+                            player.Attack(targetEnemy, playerTotalDamage);
                         }
-                        else if (player.attackTypes[weaponIndex] == AttackType.Area)
+                        else if (chosenAttack.type == AttackType.Area)
                         {
-                            int playerTotalDamage = Convert.ToInt32(player.damage / 1.5 * player.attackMultiplier);
+                            int playerTotalDamage = Convert.ToInt32(chosenAttack.damage * player.attackMultiplier);
 
+                            TextSets.BackLine(50, totalMenuLines);
+                            Console.WriteLine($" > using: {chosenWeapon.name} ({chosenAttack.adjective})");
                             Console.WriteLine("---------------------------------------------------------");
                             Console.WriteLine($"You dealt {playerTotalDamage} to all enemies!");
+
                             foreach (EnemyClass enemy in enemyClasses)
                             {
                                 Console.Write($"{enemy.name}: ");
-                                if (enemy.shieldPoints == 0)
-                                {
-                                    Console.WriteLine($"{enemy.health} HP -> " +
-                                        $"{enemy.health - playerTotalDamage} HP");
-                                }
-                                else
-                                {
-                                    Console.WriteLine($"{enemy.shieldPoints} SP -> " +
-                                        $"{enemy.shieldPoints - playerTotalDamage} SP");
-
-                                    if (enemy.shieldPoints - playerTotalDamage < 0)
-                                    {
-                                        Console.WriteLine($"{enemy.health} HP -> " +
-                                            $"{enemy.health + (enemy.shieldPoints - playerTotalDamage)} HP");
-                                    }
-                                }
 
                                 player.Attack(enemy, playerTotalDamage);
                             }
@@ -549,7 +586,7 @@ namespace Text_Adventure_Test
 
                         Thread.Sleep(1000);
 
-                        player.attackCD[weaponIndex] = player.attackCDSet[weaponIndex];
+                        chosenAttack.cooldown = chosenAttack.cooldownSet;
                     }
                     else if (input == "2")
                     {
@@ -591,37 +628,66 @@ namespace Text_Adventure_Test
                     Console.ForegroundColor = ConsoleColor.Red;
 
                     EnemyClass currentEnemy = enemyClasses[turnOrder - 1];
-                    bool isAcceptableAction = true;
 
-                    // 0 - Attack, 1 - Heal, 2 - Heal Others, 3 - Defend
-                    int action = rng.Next(4);
-                    int tries = 0;
+                    int action = -1;
 
                     // AI
+                    // 0 - Attack, 1 - Heal, 2 - Heal Others, 3 - Defend
+                    int tries = 0;
+                    bool isAcceptableAction;
+                    double[] aiActionProbabilities = currentEnemy.aiActionProbabilities;
+
                     do
                     {
-                        if (action == 1 && currentEnemy.damageTaken == 0)
-                            isAcceptableAction = false;
+                        isAcceptableAction = true; // Reset to true at the start of every roll!
+                        double roll = rng.NextDouble(); // Generates 0.0 to 0.9999...
+                        double cumulative = 0.0;
+                        action = aiActionProbabilities.Length - 1; // Safe fallback to the last action
 
+                        for (int i = 0; i < aiActionProbabilities.Length; i++)
+                        {
+                            cumulative += aiActionProbabilities[i];
+                            if (roll < cumulative)
+                            {
+                                action = i;
+                                break;
+                            }
+                        }
+
+                        // Check 1: Don't Heal Self if at full HP
+                        if (action == 1 && currentEnemy.damageTaken == 0)
+                        {
+                            isAcceptableAction = false;
+                        }
+
+                        // Check 2: Don't Heal Others unless an *actual teammate* (not self) is damaged
                         if (action == 2)
                         {
-                            bool isTeamateDamaged = false;
+                            bool isTeammateDamaged = false;
                             foreach (EnemyClass enemy in enemyClasses)
                             {
-                                if (enemy.damageTaken > 0)
-                                    isTeamateDamaged = true;
+                                if (enemy != currentEnemy && enemy.damageTaken > 0)
+                                {
+                                    isTeammateDamaged = true;
+                                    break; // Found one injured ally, no need to keep checking!
+                                }
                             }
-                            isAcceptableAction = isTeamateDamaged;
+                            isAcceptableAction = isTeammateDamaged;
                         }
 
                         if (!isAcceptableAction)
-                        { action = rng.Next(4); tries++; }
-
-                        if (tries == 20)
-                        { isAcceptableAction = true; action = 0; }
+                        {
+                            tries++;
+                            if (tries >= 20)
+                            {
+                                action = 3; // Defend as a safe fallback if no acceptable action is found after 20 tries
+                                isAcceptableAction = true;
+                            }
+                        }
                     }
                     while (!isAcceptableAction);
 
+                    // 0 - Attack, 1 - Heal, 2 - Heal Others, 3 - Defend
                     if (action == 0)
                     {
                         Console.WriteLine($" > {currentEnemy.name}'s turn");
@@ -698,12 +764,13 @@ namespace Text_Adventure_Test
                     turnOrder = 0;
                     ShowStats();
 
-                    for(int i = 0; i < player.attackCD.Count; i++)
+                    foreach (Weapon weapon in player.weapons)
                     {
-                        if (player.attackCD[i] == 0)
-                            continue;
-
-                        player.attackCD[i]--;
+                        foreach (WeaponAttack atk in weapon.attacks)
+                        {
+                            if (atk.cooldown > 0)
+                                atk.cooldown--;
+                        }
                     }
                 }
             }
@@ -736,30 +803,29 @@ namespace Text_Adventure_Test
             {
                 double costMultiplier = 1.5;
 
-                int damageUpgradeCosts = Convert.ToInt32(20 * Math.Pow(costMultiplier, upgrades[0]));
-                int healthUpgradeCosts = Convert.ToInt32(20 * Math.Pow(costMultiplier, upgrades[1]));
-                int minDefenceGainUpgradeCosts = Convert.ToInt32(500 * Math.Pow(costMultiplier, upgrades[2]));
-                int maxDefenceGainUpgradeCosts = Convert.ToInt32(500 * Math.Pow(costMultiplier, upgrades[3]));
+                int healthUpgradeCosts = Convert.ToInt32(20 * Math.Pow(costMultiplier, upgrades[0]));
+                int minDefenceGainUpgradeCosts = Convert.ToInt32(500 * Math.Pow(costMultiplier, upgrades[1]));
+                int maxDefenceGainUpgradeCosts = Convert.ToInt32(500 * Math.Pow(costMultiplier, upgrades[2]));
 
-                int[] amountGain = { 2, 5, 5, 5 };
+
+                int[] amountGain = { 10, 5, 5 };
 
                 Console.ForegroundColor = ConsoleColor.Yellow;
 
                 Console.WriteLine($"Current Currency: {FormatCurrency(player.currency)}");
                 Console.WriteLine("=========================================================");
-                Console.WriteLine($"1. Damage Upgrade {FormatCurrency(damageUpgradeCosts)}");
-                Console.WriteLine($"2. Health Upgrade {FormatCurrency(healthUpgradeCosts)}");
+                Console.WriteLine($"1. Health Upgrade {FormatCurrency(healthUpgradeCosts)}");
                 Console.WriteLine(player.shieldPointRange[0] < player.shieldPointRange[1] ?
-                    $"3. Min Shield Point Gain Upgrade {FormatCurrency(minDefenceGainUpgradeCosts)}" :
-                    $"3. Min Shield Point Gain Upgrade (Unavailable)");
-                Console.WriteLine($"4. Max Shield Point Gain Upgrade {FormatCurrency(maxDefenceGainUpgradeCosts)}");
+                    $"2. Min Shield Point Gain Upgrade {FormatCurrency(minDefenceGainUpgradeCosts)}" :
+                    $"2. Min Shield Point Gain Upgrade (Unavailable)");
+                Console.WriteLine($"3. Max Shield Point Gain Upgrade {FormatCurrency(maxDefenceGainUpgradeCosts)}");
 
                 Console.WriteLine("Q. Finish Upgrading");
                 Console.WriteLine("=========================================================");
                 Console.WriteLine("<option>, \"<- place comma\" <amount (-1 for max)>. \"end with dot to skip wait\"");
                 Console.WriteLine("<option> \"if only once\"");
 
-                Console.ForegroundColor = ConsoleColor.White;
+                Console.ResetColor();
 
                 input = Console.ReadLine().ToLower();
 
@@ -776,15 +842,10 @@ namespace Text_Adventure_Test
 
                 if (input.StartsWith("1"))
                 {
-                    if (!BuyUpgrade("Damage Upgrade", "base damage", 20, costMultiplier, amount, amountGain[0], skipSleep, ref upgrades[0], ref player.damage))
-                        continue;
-                }
-                else if (input.StartsWith("2"))
-                {
                     if (!BuyUpgrade("Health Upgrade", "max health", 20, costMultiplier, amount, amountGain[1], skipSleep, ref upgrades[1], ref player.maxHealth))
                         continue;
                 }
-                else if (input.StartsWith("3"))
+                else if (input.StartsWith("2"))
                 {
                     if (player.shieldPointRange[0] >= player.shieldPointRange[1])
                     {
@@ -801,7 +862,7 @@ namespace Text_Adventure_Test
                     if (!BuyUpgrade("Min SP Gain Upgrade", "min SP gain", 500, costMultiplier, amount, amountGain[2], skipSleep, ref upgrades[2], ref player.shieldPointRange[0]))
                         continue;
                 }
-                else if (input.StartsWith("4"))
+                else if (input.StartsWith("3"))
                 {
                     if (!BuyUpgrade("Max SP Gain Upgrade", "max SP gain", 500, costMultiplier, amount, amountGain[3], skipSleep, ref upgrades[3], ref player.shieldPointRange[1]))
                         continue;
@@ -845,81 +906,77 @@ namespace Text_Adventure_Test
             bool skipSleep,
             ref int upgradeLevel,
             ref int targetStat)
+        {
+            int cost = 0;
+
+            if (amount == -1)
             {
-                int cost = 0;
+                double currentTerm = Math.Pow(costMultiplier, upgradeLevel);
+                double maxTerm = (player.currency * (costMultiplier - 1) / (double)baseCost) + currentTerm;
 
-                if (amount == -1)
+                amount = (int)Math.Floor(Math.Log(maxTerm) / Math.Log(costMultiplier)) - upgradeLevel;
+
+                if (amount <= 0)
                 {
-                    double currentTerm = Math.Pow(costMultiplier, upgradeLevel);
-                    double maxTerm = (player.currency * (costMultiplier - 1) / (double)baseCost) + currentTerm;
-
-                    amount = (int)Math.Floor(Math.Log(maxTerm) / Math.Log(costMultiplier)) - upgradeLevel;
-
-                    if (amount <= 0)
-                    {
-                        Console.WriteLine("Not enough money for even 1 upgrade!");
-                        Thread.Sleep(500);
-                        TextSets.BackLineTo(0, 3);
-                        return false;
-                    }
-                }
-                else if (amount <= 0)
-                {
-                    Console.WriteLine("Invalid amount!");
-                    Thread.Sleep(500);
+                    TextSets.WarningText("Not enough money for even 1 upgrade!", 500);
                     TextSets.BackLineTo(0, 3);
-                    return false;
-                }
-
-                try
-                {
-                    cost = Convert.ToInt32(baseCost * (
-                        Math.Pow(costMultiplier, upgradeLevel + amount) -
-                        Math.Pow(costMultiplier, upgradeLevel)) / (costMultiplier - 1));
-                }
-                catch (OverflowException)
-                {
-                    Console.WriteLine("Too much!!!");
-                    Thread.Sleep(500);
-                    TextSets.BackLineTo(0, 3);
-                    return false;
-                }
-
-                if (player.currency >= cost)
-                {
-                    player.currency -= cost;
-                    targetStat += statGain * amount;
-                    upgradeLevel += amount;
-
-                    Console.ForegroundColor = ConsoleColor.Green;
-                    Console.WriteLine($"That costed {FormatCurrency(cost)}!");
-                    Console.WriteLine($"{FormatCurrency(player.currency + cost)} -> {FormatCurrency(player.currency)}");
-                    Console.ForegroundColor = ConsoleColor.White;
-
-                    Console.WriteLine($"You bought a {upgradeName} {amount}x! Your {statName} increased by {statGain * amount}.");
-                    Console.WriteLine($"{targetStat - statGain * amount} -> {targetStat}");
-
-                    if (!skipSleep)
-                        Thread.Sleep(500);
-
-                    return true;
-                }
-                else
-                {
-                    Console.WriteLine($"Not enough Currency! ({FormatCurrency(cost)})");
-                    TextSets.BackLineTo(0, 3);
-                    Thread.Sleep(500);
                     return false;
                 }
             }
+            else if (amount <= 0)
+            {
+                TextSets.WarningText("Invalid amount!", 500);
+                TextSets.BackLineTo(0, 3);
+                return false;
+            }
+
+            try
+            {
+                cost = Convert.ToInt32(baseCost * (
+                    Math.Pow(costMultiplier, upgradeLevel + amount) -
+                    Math.Pow(costMultiplier, upgradeLevel)) / (costMultiplier - 1));
+            }
+            catch (OverflowException)
+            {
+                TextSets.WarningText("Too much!", 500);
+                TextSets.BackLineTo(0, 3);
+                return false;
+            }
+
+            if (player.currency >= cost)
+            {
+                player.currency -= cost;
+                targetStat += statGain * amount;
+                upgradeLevel += amount;
+
+                Console.ForegroundColor = ConsoleColor.Green;
+                Console.WriteLine($"That costed {FormatCurrency(cost)}!");
+                Console.WriteLine($"{FormatCurrency(player.currency + cost)} -> {FormatCurrency(player.currency)}");
+                Console.ForegroundColor = ConsoleColor.White;
+
+                Console.WriteLine($"You bought a {upgradeName} {amount}x! Your {statName} increased by {statGain * amount}.");
+                Console.WriteLine($"{targetStat - statGain * amount} -> {targetStat}");
+
+                if (!skipSleep)
+                    Thread.Sleep(500);
+
+                return true;
+            }
+            else
+            {
+                TextSets.WarningText($"Not enough Currency! ({FormatCurrency(cost)})", 500);
+                TextSets.BackLineTo(0, 3);
+                return false;
+            }
+        }
     }
 
 
     class Class
     {
         public double attackMultiplier = 1;
-        public int[] shieldPointRange = { 0 , 0 };
-        public int health, maxHealth, damage, shieldPoints;
+        public int[] shieldPointRange = new int[2], healingRange = new int[2];
+        public int health, maxHealth, shieldPoints;
         public int damageTaken = 0;
 
         public void TakeDamage(int damage)
@@ -957,49 +1014,92 @@ namespace Text_Adventure_Test
         }
     }
 
+    class WeaponAttack
+    {
+        public string adjective;
+        public int damage;
+        public int cooldown;
+        public int cooldownSet;
+        public AttackType type;
+
+        public WeaponAttack(string adjective, int damage, int cooldownSet,  AttackType type)
+        {
+            this.adjective = adjective;
+            this.damage = damage;
+            this.cooldown = 0; // Starts ready to use!
+            this.cooldownSet = cooldownSet;
+            this.type = type;
+        }
+    }
+    class Weapon
+    {
+        public string name;
+        public List<WeaponAttack> attacks;
+
+        public Weapon(string name, List<WeaponAttack> attacks)
+        {
+            this.name = name;
+            this.attacks = attacks;
+        }
+    }
+
     class PlayerClass : Class
     {
+        private static readonly Random rng = new Random();
+
         // Stored in Copper (Conversion: 1 Gold = 100 Silver, 1 Silver = 100 Copper)
         public int currency = 0;
-        public int[] healingRange = { 0, 0 };
-        public List<string> attackNames = new List<string>();
-        public List<int> attackCD = new List<int>(), attackCDSet = new List<int>();
-        public List<AttackType> attackTypes = new List<AttackType>();
-        
+        public List<Weapon> weapons = new List<Weapon>();
         public string type;
 
-        public PlayerClass(int health, int damage, int[] defenceRange, int[] healingRange)
+        public PlayerClass(int health, int[] shieldPointRange, int[] healingRange)
         {
             this.health = health;
             this.maxHealth = health;
-            this.damage = damage;
-            this.shieldPointRange = defenceRange;
+            this.shieldPointRange = shieldPointRange;
             this.healingRange = healingRange;
         }
 
-        public void AddAttacks(List<string> name, List<int> cooldown, List<AttackType> type)
+        public void AddWeapon(string name, List<WeaponAttack> attacks)
         {
-            attackNames = name;
-            attackCD = new List<int>(new int[cooldown.Count]);
-            attackCDSet = new List<int>(cooldown);
-            attackTypes = type;
+            weapons.Add(new Weapon(name, attacks));
         }
-
 
         public void Attack(EnemyClass enemy, int finalDamage)
         {
             if (type == "Gambler")
-                finalDamage = new Random().Next(-1000, 1000);
+                finalDamage = rng.Next(-1000, 1000);
 
             enemy.TakeDamage(finalDamage);
+
+            // Display the damage dealt to the enemy, considering shield points and health
+            if (enemy.shieldPoints == 0)
+            {
+                Console.WriteLine($"{enemy.health} HP -> " +
+                    $"{enemy.health - finalDamage} HP");
+            }
+            else
+            {
+                Console.WriteLine($"{enemy.shieldPoints} SP -> " +
+                    $"{enemy.shieldPoints - finalDamage} SP");
+
+                if (enemy.shieldPoints - finalDamage < 0)
+                {
+                    Console.WriteLine($"{enemy.health} HP -> " +
+                        $"{enemy.health + (enemy.shieldPoints - finalDamage)} HP");
+                }
+            }
         }
     }
 
+
     class EnemyClass : Class
     {
+        public int damage;
         public string type, name;
+        public double[] aiActionProbabilities;
 
-        public EnemyClass(string type, string name, int health, int damage, int[] defenceRange)
+        public EnemyClass(string type, string name, int health, int damage, int[] defenceRange, int[] healingRange, double[] aiActionProbabilities)
         {
             this.type = type;
             this.name = name;
@@ -1007,6 +1107,8 @@ namespace Text_Adventure_Test
             this.maxHealth = health;
             this.damage = damage;
             this.shieldPointRange = defenceRange;
+            this.healingRange = healingRange;
+            this.aiActionProbabilities = aiActionProbabilities;
         }
 
         public void Attack(PlayerClass player)

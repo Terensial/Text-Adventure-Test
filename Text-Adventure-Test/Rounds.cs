@@ -8,27 +8,30 @@ namespace Text_Adventure_Test
     {
         public Program.EnemyType type { get; set; }
         public string name { get; set; }
-        public bool hasOverrides { get; set; }
-        public int healthOverride { get; set; }
-        public int damageOverride { get; set; }
+        public int? healthOverride { get; set; }
+        public int? damageOverride { get; set; }
         public int[] shieldPointOverride { get; set; }
+        public int[] healingRangeOverride { get; set; }
+        public double[] aiActionProbabilitiesOverride { get; set; }
 
-        public EnemySpawn(Program.EnemyType type, string name)
+
+        // Constructor for EnemySpawn, allowing for optional overrides stats.
+        public EnemySpawn(
+            Program.EnemyType type,
+            string name,
+            int? health = null,
+            int? damage = null,
+            int[] shieldPointRange = null,
+            int[] healingRange = null,
+            double[] aiActionProbabilities = null)
         {
             this.type = type;
             this.name = name;
-            this.hasOverrides = false;
-        }
-
-        // Constructor for custom stats
-        public EnemySpawn(Program.EnemyType type, string name, int health, int damage, int[] shieldPointRange)
-        {
-            this.type = type;
-            this.name = name;
-            this.hasOverrides = true;
             this.healthOverride = health;
             this.damageOverride = damage;
             this.shieldPointOverride = shieldPointRange;
+            this.healingRangeOverride = healingRange;
+            this.aiActionProbabilitiesOverride = aiActionProbabilities;
         }
     }
     
@@ -50,6 +53,19 @@ namespace Text_Adventure_Test
 
         public static List<Rounds> GetAllRounds()
         {
+            // Note for creating new enemies:
+            // EnemySpawn(type, name, healthOverride, damageOverride, shieldPointRange, healingRange, aiActionProbabilities)
+            //
+            // If you don't want to override a stat, just pass null for that parameter.
+            // Base stats: (in order)
+            // - health: 35(all types) 500(Boss)
+            // - damage: 5(all types) 20(Boss)
+            // - shieldPointRange: [5, 20]
+            // - healingRange: [5, 20]
+            // - aiActionProbabilities: [0.3, 0.2, 0.2, 0.3]
+            // - aiActionProbabilities: [0.5, 0.1, 0.1, 0.3] for Boss
+            // - aiActionProbabilities: [0.1, 0.2, 0.4, 0.3] for Healer
+
             return new List<Rounds>
             {
                 // Round 1: Basic Peasant Encounter (Tests basic combat mechanics)
@@ -88,15 +104,15 @@ namespace Text_Adventure_Test
                 new Rounds(5, new List<EnemySpawn>
                 {
                     new EnemySpawn(Program.EnemyType.Normal, "Knight", 80, 10, new int[] { 30, 50 }),
-                    new EnemySpawn(Program.EnemyType.Boss, "Giant", 500, 20, new int[] { 10, 20 }),
+                    new EnemySpawn(Program.EnemyType.Boss, "Giant", null, null, new int[] { 10, 25 }, new int[] { 0, 10 }),
                     new EnemySpawn(Program.EnemyType.Normal, "Knight 2", 80, 10, new int[] { 30, 50 })
                 }, 30000), // 3 Gold
 
-                // Round 6: Fire Bat and Lava Slime (Simple rest after boss fight)
+                // Round 6: Healer and Knight (Introduces a new enemy type)
                 new Rounds(6, new List<EnemySpawn>
                 {
-                    new EnemySpawn(Program.EnemyType.Normal, "Fire Bat", 150, 10, new int[] { 5, 20 }),
-                    new EnemySpawn(Program.EnemyType.Normal, "Lava Slime", 100, 20, new int[] { 5, 20 })
+                    new EnemySpawn(Program.EnemyType.Healer, "Priest", 75, 2),
+                    new EnemySpawn(Program.EnemyType.Normal, "Knight", 80, 10, new int[] { 30, 50 }),
                 }, 15000), // 1 Gold 50 Silver
 
                 // Round 7: Elemental Duo
@@ -114,12 +130,12 @@ namespace Text_Adventure_Test
                     new EnemySpawn(Program.EnemyType.Normal, "Frost Priest", 160, 14, new int[] { 15, 30 })
                 }, 50000), // 5 Gold
 
-                // Round 9: Royal Vanguard (High-shield defenders guarding a glass-cannon executioner)
+                // Round 9: Royal Vanguard (Multi-type enemies excelling at different roles)
                 new Rounds(9, new List<EnemySpawn>
                 {
                     new EnemySpawn(Program.EnemyType.Normal, "Royal Paladin", 240, 22, new int[] { 35, 60 }),
                     new EnemySpawn(Program.EnemyType.Normal, "Shadow Assassin", 150, 45, new int[] { 0, 10 }),
-                    new EnemySpawn(Program.EnemyType.Normal, "Royal Paladin 2", 240, 22, new int[] { 35, 60 })
+                    new EnemySpawn(Program.EnemyType.Healer, "Royal Priest", 130, 5, null, new int[] { 30, 50 })
                 }, 80000), // 8 Gold
 
                 // Round 10: Campaign Finale (Boss + Twin Elemental Guards)
