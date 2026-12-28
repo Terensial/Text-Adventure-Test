@@ -117,11 +117,7 @@ namespace Text_Adventure_Test
                 Console.Clear();
                 Console.ResetColor();
 
-                // StartGame();
-
-                CreatePlayer(PlayerClassType.Warrior); // Default to Warrior for testing purposes
-                DifficultySelect(DifficultyType.Normal); // Default to Normal for testing purposes
-
+                StartGame();
 
                 TextSets.BackLineTo(0, 0);
 
@@ -352,10 +348,6 @@ namespace Text_Adventure_Test
                     { 
                         new WeaponAttack("Slash", 12, 1, AttackType.Single),
                         new WeaponAttack("Cleave", 7, 3, AttackType.Area)
-                    });
-                    player.AddWeapon("Test Weapon", new List<WeaponAttack>
-                    {
-                        new WeaponAttack("Punch", 12, 1, AttackType.Single),
                     });
                     break;
                 case PlayerClassType.Archer:
@@ -1042,7 +1034,6 @@ namespace Text_Adventure_Test
             this.attacks = attacks;
         }
     }
-
     class PlayerClass : Class
     {
         private static readonly Random rng = new Random();
@@ -1091,7 +1082,6 @@ namespace Text_Adventure_Test
             }
         }
     }
-
 
     class EnemyClass : Class
     {
