@@ -120,16 +120,13 @@ namespace Text_Adventure_Test
                 Console.Clear();
                 Console.ResetColor();
 
-                // StartGame();
-
-                CreatePlayer(PlayerClassType.Warrior); // Testing purposes
-                DifficultySelect(DifficultyType.Normal);
+                StartGame();
 
                 TextSets.BackLineTo(0, 0);
 
                 foreach (Rounds currentRound in allRounds)
                 {
-                    if (currentRound.roundNumber < 3) continue; // Testing purposes
+                    if (currentRound.roundNumber < 3) continue;
 
                     round = currentRound.roundNumber;
                     Console.WriteLine($"=== STARTING ROUND {round} ===");
@@ -221,20 +218,20 @@ namespace Text_Adventure_Test
             Console.ReadKey(true);
             TextSets.BackLineTo(0, 1);
 
-            TextScripts.WriteSpeech("You see three statues infront of you...");
+            TextScripts.WriteSpeech("You see three statues in front of you...");
             Console.WriteLine("Press any key to continue...");
             Console.ReadKey(true);
             TextSets.BackLineTo(0, 2);
 
-            TextScripts.WriteSpeech("Each statue ...");
+            TextScripts.WriteSpeech("Each statue radiates a distinct, ancient aura...");
             Console.WriteLine("Press any key to continue...");
             Console.ReadKey(true);
             TextSets.BackLineTo(0, 3);
 
             TextScripts.WriteSpeech("What statue do you approach?");
-            Console.WriteLine("1. Left Pillar");
-            Console.WriteLine("2. Middle Pillar");
-            Console.WriteLine("3. Right Pillar");
+            Console.WriteLine("1. Left Statue");
+            Console.WriteLine("2. Middle Statue");
+            Console.WriteLine("3. Right Statue");
             string choice = "";
 
             bool isChosePath = false;
@@ -242,13 +239,14 @@ namespace Text_Adventure_Test
             do
             {
                 choice = Console.ReadLine().Trim();
-                Console.CursorTop -= 1;
-
+                if (Console.CursorTop > 0)
+                    Console.CursorTop -= 1;
+                
                 if (choice == "1")
                 {
-                    TextScripts.WriteSpeech($"You approach the Left Pillar...");
-                    TextScripts.WriteSpeech($"You see a sign at the base: \"Path of the Warrior.\"");
-                    Console.WriteLine($" | HP: 120, WEAPON: Wooden Sword (15 dmg), SP RANGE: 10 - 30, HEALING RANGE: 10 - 15 |");
+                    TextScripts.WriteSpeech("You approach the Left Statue...");
+                    TextScripts.WriteSpeech("You see a plaque at the base: \"Path of the Warrior.\"");
+                    Console.WriteLine(" | HP: 120, WEAPON: Wooden Sword (15 dmg), SP RANGE: 10 - 30, HEALING RANGE: 10 - 15 |");
                     Console.WriteLine("Do you want to proceed? (y/n)");
 
                     string speech = "The Path of the Warrior resonates, great power flows through you";
@@ -256,19 +254,19 @@ namespace Text_Adventure_Test
                 }
                 else if (choice == "2")
                 {
-                    TextScripts.WriteSpeech($"You approach the Middle Pillar...");
-                    TextScripts.WriteSpeech($"You see a sign at the base: \"Path of the Archer.\"");
-                    Console.WriteLine($" | HP: 60, WEAPON: Wooden Bow (20 dmg), SP RANGE: 20 - 40, HEALING RANGE: 10 - 25 |");
+                    TextScripts.WriteSpeech("You approach the Middle Statue...");
+                    TextScripts.WriteSpeech("You see a plaque at the base: \"Path of the Archer.\"");
+                    Console.WriteLine(" | HP: 60, WEAPON: Wooden Bow (20 Single / 5 AoE dmg), SP RANGE: 20 - 40, HEALING RANGE: 10 - 25 |");
                     Console.WriteLine("Do you want to proceed? (y/n)");
-    
+
                     string speech = "The Path of the Archer resonates, great power flows through you";
                     isChosePath = PillarEncounter(PlayerClassType.Archer, speech);
                 }
                 else if (choice == "3")
                 {
-                    TextScripts.WriteSpeech($"You approach the Right Pillar...");
-                    TextScripts.WriteSpeech($"You see a sign at the base: \"Path of the Mage.\"");
-                    Console.WriteLine($" | HP: 40, WEAPON: Wooden Staff (15 Single / 25 AoE dmg), SP RANGE: 0 - 50, HEALING RANGE: 0 - 35 |");
+                    TextScripts.WriteSpeech("You approach the Right Statue...");
+                    TextScripts.WriteSpeech("You see a plaque at the base: \"Path of the Mage.\"");
+                    Console.WriteLine(" | HP: 40, WEAPON: Wooden Staff (15 Single / 25 AoE dmg), SP RANGE: 0 - 50, HEALING RANGE: 0 - 35 |");
                     Console.WriteLine("Do you want to proceed? (y/n)");
 
                     string speech = "The Path of the Mage resonates, great power flows through you";
@@ -276,8 +274,8 @@ namespace Text_Adventure_Test
                 }
                 else if (choice.StartsWith("AllOnRed2") && !hasDied)
                 {
-                    TextScripts.WriteSpeech($"You ignore the pillars and move forward...");
-                    TextScripts.WriteSpeech("You see a roulette wheel at the base, it's inscribed with: \"Path of the Gambler.\"");
+                    TextScripts.WriteSpeech("You ignore the statues and move forward...");
+                    TextScripts.WriteSpeech("You see a roulette wheel in the dark, and it's inscribed with: \"Path of the Gambler.\"");
                     Console.WriteLine(" | HP: ???, WEAPON: Mystery Gun???, SP RANGE: ???, HEALING RANGE: ??? |");
                     Console.WriteLine("Do you want to put it all on red? (y/n)");
 
