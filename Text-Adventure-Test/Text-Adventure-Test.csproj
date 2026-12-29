@@ -63,6 +63,7 @@
     <Compile Include="Rounds.cs" />
     <Compile Include="TextScripts.cs" />
     <Compile Include="TextSets.cs" />
+    <Compile Include="Weapons.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />

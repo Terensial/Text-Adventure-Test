@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,6 +10,42 @@ namespace Text_Adventure_Test
 {
     internal class TextSets
     {
+        [DllImport("kernel32.dll", ExactSpelling = true)]
+        private static extern IntPtr GetConsoleWindow();
+
+        [DllImport("user32.dll")]
+        private static extern int DeleteMenu(IntPtr hMenu, int nPosition, int wFlags);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetSystemMenu(IntPtr hWnd, bool bRevert);
+
+        private const int MF_BYCOMMAND = 0x00000000;
+        private const int SC_MAXIMIZE = 0xF030;
+        private const int SC_SIZE = 0xF000;
+
+        public static void LockConsoleWindow(int width = 120, int height = 30)
+        {
+            try
+            {
+                // 1. Set exact window size and match buffer size to eliminate scrolling!
+                Console.SetWindowSize(width, height);
+
+                // 2. Disable window border dragging and the Maximize button
+                IntPtr handle = GetConsoleWindow();
+                IntPtr sysMenu = GetSystemMenu(handle, false);
+
+                if (handle != IntPtr.Zero)
+                {
+                    DeleteMenu(sysMenu, SC_MAXIMIZE, MF_BYCOMMAND);
+                    DeleteMenu(sysMenu, SC_SIZE, MF_BYCOMMAND);
+                }
+            }
+            catch
+            {
+                // Safely ignores if run in Windows Terminal or an environment that restricts resizing
+            }
+        }
+
         public static void BackLine(int size)
         {
             if (Console.CursorTop > 0)
@@ -48,7 +85,7 @@ namespace Text_Adventure_Test
             Console.CursorTop = top;
         }
 
-        public static int ReadLineToInt<T>(List<T> list, bool quitOption, int backLine = 6)
+        public static int ReadLineToInt<T>(List<T> list, bool quitOption = false, int backLine = 6, bool useReadKey = false)
         {
             string input = "";
             bool isInt = false;
@@ -56,7 +93,14 @@ namespace Text_Adventure_Test
 
             do
             {
-                input = Console.ReadLine().Trim().ToLower();
+                if (useReadKey)
+                {
+                    input = Console.ReadKey(true).KeyChar.ToString();
+                }
+                else
+                {
+                    input = Console.ReadLine().Trim().ToLower();
+                }
                 if (quitOption && input == "q")
                     break;
 
@@ -92,7 +136,7 @@ namespace Text_Adventure_Test
             // Handles the case where the user inputs 'q' to quit the attack selection.
             if (quitOption && input == "q")
             {
-                TextSets.BackLine(30, backLine);
+                TextSets.BackLine(70, backLine);
                 return -1; // Return -1 to indicate that the user chose to quit.
             }
 

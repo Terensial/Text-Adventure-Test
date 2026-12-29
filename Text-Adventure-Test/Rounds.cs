@@ -61,7 +61,8 @@ namespace Text_Adventure_Test
             // - health: 35(all types) 500(Boss)
             // - damage: 5(all types) 20(Boss)
             // - shieldPointRange: [5, 20]
-            // - healingRange: [5, 20]
+            // - healingRange: [1, 15]
+            // - healingRange: [30, 80] for healers
             // - aiActionProbabilities: [0.3, 0.2, 0.2, 0.3]
             // - aiActionProbabilities: [0.5, 0.1, 0.1, 0.3] for Boss
             // - aiActionProbabilities: [0.1, 0.2, 0.4, 0.3] for Healer
@@ -79,7 +80,7 @@ namespace Text_Adventure_Test
                 new Rounds(2, new List<EnemySpawn>
                 {
                     new EnemySpawn(Program.EnemyType.Normal, "Guard", 80, 8, new int[] { 10, 25 }),
-                    new EnemySpawn(Program.EnemyType.Normal, "Archer", 50, 12, new int[] { 5, 10 })
+                    new EnemySpawn(Program.EnemyType.Normal, "Archer", 50, 12, new int[] { 5, 10 }, new int[] { 10, 20 })
                 }, 1000), // 10 Silver
 
                 // Round 3: Dual Guards and Archer (Tests multiple enemies with similar stats)
@@ -104,47 +105,47 @@ namespace Text_Adventure_Test
                 new Rounds(5, new List<EnemySpawn>
                 {
                     new EnemySpawn(Program.EnemyType.Normal, "Knight", 80, 10, new int[] { 30, 50 }),
-                    new EnemySpawn(Program.EnemyType.Boss, "Giant", null, null, new int[] { 10, 25 }, new int[] { 0, 10 }),
+                    new EnemySpawn(Program.EnemyType.Boss, "Giant", shieldPointRange: new int[] { 10, 25 }, healingRange: new int[] { 0, 10 }),
                     new EnemySpawn(Program.EnemyType.Normal, "Knight 2", 80, 10, new int[] { 30, 50 })
                 }, 30000), // 3 Gold
 
                 // Round 6: Healer and Knight (Introduces a new enemy type)
                 new Rounds(6, new List<EnemySpawn>
                 {
-                    new EnemySpawn(Program.EnemyType.Healer, "Priest", 75, 2),
-                    new EnemySpawn(Program.EnemyType.Normal, "Knight", 80, 10, new int[] { 30, 50 }),
+                    new EnemySpawn(Program.EnemyType.Healer, "Priest", 130, 2),
+                    new EnemySpawn(Program.EnemyType.Normal, "Knight", 150, 10, new int[] { 30, 50 }),
                 }, 15000), // 1 Gold 50 Silver
 
                 // Round 7: Elemental Duo
                 new Rounds(7, new List<EnemySpawn>
                 {
-                    new EnemySpawn(Program.EnemyType.Normal, "Water Wizard", 175, 15, new int[] { 5, 30 }),
-                    new EnemySpawn(Program.EnemyType.Normal, "Fire Wizard", 100, 30, new int[] { 5, 30 }),
+                    new EnemySpawn(Program.EnemyType.Normal, "Water Wizard", 220, 15, new int[] { 5, 30 }, new int[] { 5, 30}),
+                    new EnemySpawn(Program.EnemyType.Normal, "Fire Wizard", 150, 30, new int[] { 5, 30 }),
                 }, 30000), // 3 Gold
 
                 // Round 8: Elemental Trio (Tests AoE vs. Single-Target priority)
                 new Rounds(8, new List<EnemySpawn>
                 {
-                    new EnemySpawn(Program.EnemyType.Normal, "Earth Golem", 260, 18, new int[] { 25, 45 }),
-                    new EnemySpawn(Program.EnemyType.Normal, "Storm Spirit", 130, 32, new int[] { 5, 15 }),
-                    new EnemySpawn(Program.EnemyType.Normal, "Frost Priest", 160, 14, new int[] { 15, 30 })
+                    new EnemySpawn(Program.EnemyType.Normal, "Earth Golem", 350, 18, new int[] { 25, 45 }),
+                    new EnemySpawn(Program.EnemyType.Normal, "Storm Spirit", 260, 32, new int[] { 5, 15 }),
+                    new EnemySpawn(Program.EnemyType.Healer, "Frost Priest", 200, 14, new int[] { 15, 30 })
                 }, 50000), // 5 Gold
 
                 // Round 9: Royal Vanguard (Multi-type enemies excelling at different roles)
                 new Rounds(9, new List<EnemySpawn>
                 {
-                    new EnemySpawn(Program.EnemyType.Normal, "Royal Paladin", 240, 22, new int[] { 35, 60 }),
-                    new EnemySpawn(Program.EnemyType.Normal, "Shadow Assassin", 150, 45, new int[] { 0, 10 }),
-                    new EnemySpawn(Program.EnemyType.Healer, "Royal Priest", 130, 5, null, new int[] { 30, 50 })
-                }, 80000), // 8 Gold
+                    new EnemySpawn(Program.EnemyType.Normal, "Royal Paladin", 400, 22, new int[] { 35, 60 }),
+                    new EnemySpawn(Program.EnemyType.Normal, "Shadow Assassin", 190, 45, new int[] { 0, 10 }, aiActionProbabilities: new double[] { 0.8, 0.05, 0, 0.15}),
+                    new EnemySpawn(Program.EnemyType.Healer, "Royal Priest", 210, 5)
+                }, 200000), // 20 Gold
 
                 // Round 10: Campaign Finale (Boss + Twin Elemental Guards)
                 new Rounds(10, new List<EnemySpawn>
                 {
-                    new EnemySpawn(Program.EnemyType.Normal, "Void Acolyte", 180, 25, new int[] { 15, 30 }),
-                    new EnemySpawn(Program.EnemyType.Boss, "Archmage Malakor", 950, 38, new int[] { 20, 45 }),
-                    new EnemySpawn(Program.EnemyType.Normal, "Void Acolyte 2", 180, 25, new int[] { 15, 30 })
-                }, 150000), // 15 Gold
+                    new EnemySpawn(Program.EnemyType.Normal, "Void Acolyte", 350, 25, new int[] { 15, 30 }),
+                    new EnemySpawn(Program.EnemyType.Boss, "Archmage Malakor", 1260, 38, new int[] { 20, 45 }),
+                    new EnemySpawn(Program.EnemyType.Normal, "Void Acolyte 2", 350, 25, new int[] { 15, 30 })
+                }, 500000), // 50 Gold
             };
         }
 
@@ -188,7 +189,7 @@ namespace Text_Adventure_Test
                 }
             }
 
-            int reward = Convert.ToInt32(150000 * scale);
+            int reward = Convert.ToInt32(500000 * scale);
             return new Rounds(roundNumber, enemies, reward);
         }
 

@@ -70,7 +70,8 @@ namespace Text_Adventure_Test
                 case EnemyType.Healer:
                     defaultHealth = 35;
                     defaultDamage = 5;
-                    defaultAI = new double[] { 0.1, 0.2, 0.4, 0.3 };
+                    defaultAI = new double[] { 0.05, 0.35, 0.4, 0.2 };
+                    healingRange = new int[] { 30, 80 };
                     break;
                 case EnemyType.Debuffer:
                     defaultHealth = 35;
@@ -112,17 +113,24 @@ namespace Text_Adventure_Test
         {
             List<Rounds> allRounds = Rounds.GetAllRounds();
 
+            TextSets.LockConsoleWindow();
+
             while (true)
             {
                 Console.Clear();
                 Console.ResetColor();
 
-                StartGame();
+                // StartGame();
+
+                CreatePlayer(PlayerClassType.Warrior); // Testing purposes
+                DifficultySelect(DifficultyType.Normal);
 
                 TextSets.BackLineTo(0, 0);
 
                 foreach (Rounds currentRound in allRounds)
                 {
+                    if (currentRound.roundNumber < 3) continue; // Testing purposes
+
                     round = currentRound.roundNumber;
                     Console.WriteLine($"=== STARTING ROUND {round} ===");
 
@@ -135,6 +143,8 @@ namespace Text_Adventure_Test
 
                     TextSets.BackLineTo(0, 0);
 
+                    if (round % 3 == 0) 
+                        WeaponUpgrade();
                     Upgrade();
                     ResetPlayer();
                 }
@@ -156,7 +166,6 @@ namespace Text_Adventure_Test
 
                             Rounds endlessRound = Rounds.GenerateEndlessRound(endlessRoundNum);
                             Battle(endlessRound);
-                            ResetPlayer();
 
                             if (player.health <= 0)
                             {
@@ -165,7 +174,12 @@ namespace Text_Adventure_Test
                             }
 
                             TextSets.BackLineTo(0, 0);
+
+                            if (round % 3 == 0) 
+                                WeaponUpgrade();
+
                             Upgrade();
+                            ResetPlayer();
                             endlessRoundNum++;
                         }
                     }
@@ -207,12 +221,17 @@ namespace Text_Adventure_Test
             Console.ReadKey(true);
             TextSets.BackLineTo(0, 1);
 
-            TextScripts.WriteSpeech("Pillars extend into the skies surrounding you...");
+            TextScripts.WriteSpeech("You see three statues infront of you...");
             Console.WriteLine("Press any key to continue...");
             Console.ReadKey(true);
             TextSets.BackLineTo(0, 2);
 
-            TextScripts.WriteSpeech("What pillar do you approach?");
+            TextScripts.WriteSpeech("Each statue ...");
+            Console.WriteLine("Press any key to continue...");
+            Console.ReadKey(true);
+            TextSets.BackLineTo(0, 3);
+
+            TextScripts.WriteSpeech("What statue do you approach?");
             Console.WriteLine("1. Left Pillar");
             Console.WriteLine("2. Middle Pillar");
             Console.WriteLine("3. Right Pillar");
@@ -229,7 +248,7 @@ namespace Text_Adventure_Test
                 {
                     TextScripts.WriteSpeech($"You approach the Left Pillar...");
                     TextScripts.WriteSpeech($"You see a sign at the base: \"Path of the Warrior.\"");
-                    Console.WriteLine($" | HP: 120, DMG: 10, SP RANGE: 10 - 30, HEALING RANGE: 10 - 15 |");
+                    Console.WriteLine($" | HP: 120, WEAPON: Wooden Sword (15 dmg), SP RANGE: 10 - 30, HEALING RANGE: 10 - 15 |");
                     Console.WriteLine("Do you want to proceed? (y/n)");
 
                     string speech = "The Path of the Warrior resonates, great power flows through you";
@@ -239,7 +258,7 @@ namespace Text_Adventure_Test
                 {
                     TextScripts.WriteSpeech($"You approach the Middle Pillar...");
                     TextScripts.WriteSpeech($"You see a sign at the base: \"Path of the Archer.\"");
-                    Console.WriteLine($" | HP: 60, DMG: 20, SP RANGE: 20 - 40, HEALING RANGE: 10 - 25 |");
+                    Console.WriteLine($" | HP: 60, WEAPON: Wooden Bow (20 dmg), SP RANGE: 20 - 40, HEALING RANGE: 10 - 25 |");
                     Console.WriteLine("Do you want to proceed? (y/n)");
     
                     string speech = "The Path of the Archer resonates, great power flows through you";
@@ -249,7 +268,7 @@ namespace Text_Adventure_Test
                 {
                     TextScripts.WriteSpeech($"You approach the Right Pillar...");
                     TextScripts.WriteSpeech($"You see a sign at the base: \"Path of the Mage.\"");
-                    Console.WriteLine($" | HP: 40, DMG: 30, SP RANGE: 0 - 50, HEALING RANGE: 0 - 35 |");
+                    Console.WriteLine($" | HP: 40, WEAPON: Wooden Staff (15 Single / 25 AoE dmg), SP RANGE: 0 - 50, HEALING RANGE: 0 - 35 |");
                     Console.WriteLine("Do you want to proceed? (y/n)");
 
                     string speech = "The Path of the Mage resonates, great power flows through you";
@@ -257,9 +276,9 @@ namespace Text_Adventure_Test
                 }
                 else if (choice.StartsWith("AllOnRed2") && !hasDied)
                 {
-                    TextScripts.WriteSpeech($"You approach the Suspicious?...");
-                    TextScripts.WriteSpeech("You see a roulette wheel at the base, its inscribed with: \"Path of the Gambler.\"");
-                    Console.WriteLine(" | HP: ???, DMG: ???, SP RANGE: ???, HEALING RANGE: ??? |");
+                    TextScripts.WriteSpeech($"You ignore the pillars and move forward...");
+                    TextScripts.WriteSpeech("You see a roulette wheel at the base, it's inscribed with: \"Path of the Gambler.\"");
+                    Console.WriteLine(" | HP: ???, WEAPON: Mystery Gun???, SP RANGE: ???, HEALING RANGE: ??? |");
                     Console.WriteLine("Do you want to put it all on red? (y/n)");
 
                     string speech = "You bet it all on black";
@@ -275,7 +294,7 @@ namespace Text_Adventure_Test
 
             TextSets.BackLineTo(0, 0);
 
-            TextScripts.WriteSpeech("The pillar resonates with energy...");
+            TextScripts.WriteSpeech("A blinding light fills the area...");
             Console.WriteLine("Press any key to continue...");
             Console.ReadKey(true);
             TextSets.BackLineTo(0, 1);
@@ -316,25 +335,28 @@ namespace Text_Adventure_Test
 
         static bool PillarEncounter(PlayerClassType playerClass, string speech)
         {
-            string choice = Console.ReadKey(true).KeyChar.ToString().ToLower();
-            Console.CursorLeft = 0;
-            switch (choice)
+            do
             {
-                case "y":
-                    TextScripts.WriteSpeech($"{speech}...");
-                    CreatePlayer(playerClass);
-                    Thread.Sleep(500);
-                    return true;
-                case "n":
-                    TextScripts.WriteSpeech("You decide to go back.");
-                    Thread.Sleep(1000);
-                    TextSets.BackLineTo(0, 6);
-                    return false;
-                default:
-                    TextSets.WarningText("Invalid choice. Please choose again.");
-                    TextSets.BackLineTo(0, 6);
-                    return false;   
+                string choice = Console.ReadKey(true).KeyChar.ToString().ToLower();
+                switch (choice)
+                {
+                    case "y":
+                        TextScripts.WriteSpeech($"{speech}...");
+                        CreatePlayer(playerClass);
+                        Thread.Sleep(500);
+                        return true;
+                    case "n":
+                        TextScripts.WriteSpeech("You decide to go back.");
+                        Thread.Sleep(500);
+                        TextSets.BackLine(100, 5);
+                        return false;
+                    default:
+                        TextSets.WarningText("Invalid choice. Please choose again.");
+                        TextSets.BackLine(70, 1);
+                        continue;
+                }
             }
+            while (true);
         }
 
         static void CreatePlayer(PlayerClassType type)
@@ -342,34 +364,22 @@ namespace Text_Adventure_Test
             switch (type)
             {
                 case PlayerClassType.Warrior:
-                    // Health, Damage, Min/Max Shield Range, Min/Max Healing Range
+                    // Health, Min/Max Shield Range, Min/Max Healing Range
                     player = new PlayerClass(120, new int[] { 10, 30 }, new int[] { 10, 15 });
-                    player.AddWeapon("Wooden Sword", new List<WeaponAttack> 
-                    { 
-                        new WeaponAttack("Slash", 12, 1, AttackType.Single),
-                        new WeaponAttack("Cleave", 7, 3, AttackType.Area)
-                    });
+                    player.AddWeapon(WeaponPresets.GetStarterSword());
                     break;
                 case PlayerClassType.Archer:
                     player = new PlayerClass(60, new int[] { 20, 40 }, new int[] { 10, 25 });
-                    player.AddWeapon("Wooden Bow", new List<WeaponAttack> 
-                    { 
-                        new WeaponAttack("Arrow Shot", 20, 1, AttackType.Single),
-                        new WeaponAttack("Arrow Rain", 10, 3, AttackType.Area)
-                    });
+                    player.AddWeapon(WeaponPresets.GetStarterBow());
                     break;
                 case PlayerClassType.Mage:
                     player = new PlayerClass(40, new int[] { 0, 50 }, new int[] { 0, 35 });
-                    player.AddWeapon("Wooden Staff", new List<WeaponAttack>
-                    {
-                        new WeaponAttack("Fireball", 25, 1, AttackType.Single),
-                        new WeaponAttack("Lightning Bolt", 15, 3, AttackType.Area)
-                    });
+                    player.AddWeapon(WeaponPresets.GetStarterStaff());
                     break;
 
                 case PlayerClassType.Gambler:
-                    player = new PlayerClass(rng.Next( -2147483648, 2147483647), new int[] { rng.Next(-1000, 100), rng.Next(101, 1000) }, new int[] { rng.Next(-1000, 100), rng.Next(101, 1000) });
-                    player.AddWeapon("Mystery Gun", new List<WeaponAttack>
+                    player = new PlayerClass(rng.Next(-2147483648, 200), new int[] { rng.Next(-1000, 100), rng.Next(101, 1000) }, new int[] { rng.Next(-1000, 100), rng.Next(101, 1000) });
+                    player.AddWeapon("?", "Mystery Gun", new List<WeaponAttack>
                     {
                         new WeaponAttack("Random???", 0, 1, rng.Next(0, 2) == 0 ? AttackType.Single : AttackType.Area),
                         new WeaponAttack("Random???", 0, 1, rng.Next(0, 2) == 0 ? AttackType.Single : AttackType.Area),
@@ -410,7 +420,7 @@ namespace Text_Adventure_Test
         {
             player.shieldPoints = 0;
             player.attackMultiplier = 1;
-            player.health += Convert.ToInt32(player.maxHealth * 0.25); // Restore 25% of max health
+            player.health = Math.Min(player.maxHealth, player.health + Convert.ToInt32(player.maxHealth * 0.25));
 
             foreach (Weapon weapon in player.weapons)
             {
@@ -427,16 +437,21 @@ namespace Text_Adventure_Test
             Console.WriteLine("=========================================================");
             Console.WriteLine("     STATS");
             Console.WriteLine("=========================================================");
-            Console.WriteLine($" {player.type}");
-            Console.WriteLine($" HP: {player.health} / {player.maxHealth} + {player.shieldPoints} SP");
-            Console.WriteLine($" Attack Multiplier: {player.attackMultiplier}");
-            Console.WriteLine($" SP Gain Range: {player.shieldPointRange[0]} - {player.shieldPointRange[1]}");
-            Console.WriteLine($" Healing Range: {player.healingRange[0]} - {player.healingRange[1]}");
+            Console.WriteLine($"| ({player.type}) | HP: {player.health} / {player.maxHealth} + {player.shieldPoints} SP");
+            Console.WriteLine($"| Attack Multiplier: {player.attackMultiplier}");
+            Console.WriteLine($"| SP Gain Range: {player.shieldPointRange[0]} - {player.shieldPointRange[1]}");
+            Console.WriteLine($"| Healing Range: {player.healingRange[0]} - {player.healingRange[1]}");
+            Console.WriteLine($"| Weapons: ");
+            foreach (Weapon weapon in player.weapons)
+            {
+                Console.Write($"| {weapon.name} [{weapon.GetStageLabel()}] ");
+            }
+            Console.WriteLine();
             Console.WriteLine("=========================================================");
             foreach (EnemyClass enemy in enemyClasses)
             {
                 Console.WriteLine($" {enemy.type} | \"{enemy.name}\"");
-                Console.WriteLine($" HP: {enemy.health} + {enemy.shieldPoints} SP");
+                Console.WriteLine($" HP: {enemy.health} / {enemy.maxHealth} + {enemy.shieldPoints} SP");
                 Console.WriteLine();
             }
 
@@ -476,20 +491,20 @@ namespace Text_Adventure_Test
                     Console.WriteLine("3. Defend");
                     Console.WriteLine("4. Strengthen");
 
-                    string input = Console.ReadLine();
+                    string input = Console.ReadKey(true).KeyChar.ToString();
                     if (input == "1")
                     {
-                        TextSets.BackLine(20, 5);
+                        TextSets.BackLine(20, 4);
 
                         // 1. Build a flat list of all attacks so 1, 2, 3, 4... maps cleanly to ReadLineToInt!
                         List<WeaponAttack> allAttacks = new List<WeaponAttack>();
                         List<Weapon> attackOwners = new List<Weapon>();
-                        int totalMenuLines = 1;
+                        int totalMenuLines = 0;
 
                         Console.ForegroundColor = ConsoleColor.Cyan;
                         for (int i = 0; i < player.weapons.Count; i++)
                         {
-                            Console.WriteLine($" > {player.weapons[i].name}");
+                            Console.WriteLine($" > {player.weapons[i].name} [{player.weapons[i].GetStageLabel()}]");
                             totalMenuLines++;
 
                             for (int j = 0; j < player.weapons[i].attacks.Count; j++)
@@ -502,7 +517,8 @@ namespace Text_Adventure_Test
                                 string cdText = atk.cooldown > 0 ? $"Cooldown: {atk.cooldown}" : "Ready";
                                 Console.WriteLine($"   {displayNumber}. {atk.adjective} | {cdText}");
                                 Console.WriteLine($"      {atk.damage} damage ({atk.type})");
-                                totalMenuLines += 2;
+                                Console.WriteLine($"      {atk.damage * player.attackMultiplier} final damage");
+                                totalMenuLines += 3;
                             }
                         }
                         Console.ResetColor();
@@ -510,7 +526,7 @@ namespace Text_Adventure_Test
                         Console.WriteLine("What attack? \nInput 'q' to quit");
                         totalMenuLines += 2;
 
-                        int attackChoice = TextSets.ReadLineToInt(allAttacks, true, totalMenuLines + 1);
+                        int attackChoice = TextSets.ReadLineToInt(allAttacks, true, totalMenuLines + 1, true);
 
                         if (attackChoice == -1)
                             continue;
@@ -532,20 +548,20 @@ namespace Text_Adventure_Test
 
                             TextSets.BackLine(50, totalMenuLines);
 
-                            Console.WriteLine($" > using: {chosenWeapon.name} ({chosenAttack.adjective}) | {chosenAttack.damage} damage");
+                            Console.WriteLine($" > using: {chosenWeapon.name} ({chosenAttack.adjective}) | {chosenAttack.damage * player.attackMultiplier} damage");
 
                             int enemyIndex = 0;
 
                             if (enemyClasses.Count > 1)
                             {
                                 Console.WriteLine("Which enemy?");
-                                enemyIndex = TextSets.ReadLineToInt(enemyClasses, false);
+                                enemyIndex = TextSets.ReadLineToInt(enemyClasses, useReadKey: true);
                             }
 
                             EnemyClass targetEnemy = enemyClasses[enemyIndex];
 
                             Console.WriteLine("---------------------------------------------------------");
-                            Console.WriteLine($"You dealt {playerTotalDamage} to {targetEnemy.name}!");
+                            Console.WriteLine($"You dealt {playerTotalDamage} damage to {targetEnemy.name}!");
 
                             player.Attack(targetEnemy, playerTotalDamage);
                         }
@@ -556,7 +572,7 @@ namespace Text_Adventure_Test
                             TextSets.BackLine(50, totalMenuLines);
                             Console.WriteLine($" > using: {chosenWeapon.name} ({chosenAttack.adjective})");
                             Console.WriteLine("---------------------------------------------------------");
-                            Console.WriteLine($"You dealt {playerTotalDamage} to all enemies!");
+                            Console.WriteLine($"You dealt {playerTotalDamage} damage to all enemies!");
 
                             foreach (EnemyClass enemy in enemyClasses)
                             {
@@ -576,20 +592,38 @@ namespace Text_Adventure_Test
                             }
                         }
 
-                        Thread.Sleep(1000);
+                        Thread.Sleep(1500);
 
                         chosenAttack.cooldown = chosenAttack.cooldownSet;
                     }
                     else if (input == "2")
                     {
+                        Console.ForegroundColor = ConsoleColor.Cyan;
+                        Console.WriteLine($"You will heal {player.healingRange[0]} - {player.healingRange[1]}");
+                        Console.WriteLine("Enter \"2\" again to confirm");
+                        Console.ResetColor();
+
+                        input = Console.ReadKey(true).KeyChar.ToString();
+
+                        if (input != "2") { TextSets.BackLine(80, 7); continue; }
+
                         int healAmount = rng.Next(player.healingRange[0], player.healingRange[1] + 1);
                         Console.WriteLine("---------------------------------------------------------");
                         Console.WriteLine($"You heal for {healAmount} HP!");
-                        Console.WriteLine($"{player.health} HP -> {player.health + healAmount} HP");
+                        Console.WriteLine($"{player.health} HP -> {Math.Min(player.maxHealth, player.health + healAmount)} HP");
                         player.Heal(healAmount);
                     }
                     else if (input == "3")
                     {
+                        Console.ForegroundColor = ConsoleColor.Cyan;
+                        Console.WriteLine($"You will shield Points will increase by {player.shieldPointRange[0]} - {player.shieldPointRange[1]}");
+                        Console.WriteLine("Enter \"3\" again to confirm");
+                        Console.ResetColor();
+
+                        input = Console.ReadKey(true).KeyChar.ToString();
+
+                        if (input != "3") { TextSets.BackLine(80, 7); continue; }
+
                         int shieldPointsAmount = rng.Next(player.shieldPointRange[0], player.shieldPointRange[1] + 1);
                         Console.WriteLine("---------------------------------------------------------");
                         Console.WriteLine($"Your SP increases by {shieldPointsAmount}!");
@@ -598,6 +632,15 @@ namespace Text_Adventure_Test
                     }
                     else if (input == "4")
                     {
+                        Console.ForegroundColor = ConsoleColor.Cyan;
+                        Console.WriteLine($"You will attack Multiplier will increase by 0.2");
+                        Console.WriteLine("Enter \"4\" again to confirm");
+                        Console.ResetColor();
+
+                        input = Console.ReadKey(true).KeyChar.ToString();
+
+                        if (input != "4") { TextSets.BackLine(80, 7); continue; }
+
                         Console.WriteLine("---------------------------------------------------------");
                         Console.WriteLine($"Your attack multiplier increased by 0.2!");
                         Console.WriteLine($"{player.attackMultiplier} -> {player.attackMultiplier + 0.2}");
@@ -605,7 +648,7 @@ namespace Text_Adventure_Test
                     }
                     else
                     {
-                        TextSets.BackLine(input.Length, 6);
+                        TextSets.BackLine(input.Length, 5);
                         continue;
                     }
 
@@ -704,23 +747,23 @@ namespace Text_Adventure_Test
                     }
                     else if (action == 1)
                     {
-                        int healAmount = rng.Next(2, 11);
+                        int healAmount = rng.Next(currentEnemy.healingRange[0], currentEnemy.healingRange[1] + 1);
                         Console.WriteLine($" > {currentEnemy.name}'s turn");
                         Console.WriteLine($" > {currentEnemy.name} heals themself");
 
                         Console.WriteLine("---------------------------------------------------------");
                         Console.WriteLine($"{currentEnemy.name} heals {healAmount} HP!");
-                        Console.WriteLine($"{currentEnemy.health} HP -> {currentEnemy.health + healAmount} HP");
+                        Console.WriteLine($"{currentEnemy.health} HP -> {Math.Min(currentEnemy.maxHealth, currentEnemy.health + healAmount)} HP");
 
                         currentEnemy.Heal(healAmount);
                     }
                     else if (action == 2)
                     {
-                        int healAmount = rng.Next(2, 11);
-                        EnemyClass enemyTarget = enemyClasses[0];
+                        int healAmount = rng.Next(currentEnemy.healingRange[0], currentEnemy.healingRange[1] + 1);
+                        EnemyClass enemyTarget = null;
                         for (int i = 0; i < enemyClasses.Count; i++)
                         {
-                            if (enemyClasses[i].damageTaken > 0)
+                            if (enemyClasses[i] != currentEnemy && enemyClasses[i].damageTaken > 0)
                             { enemyTarget = enemyClasses[i]; break; }
                         }
 
@@ -729,7 +772,7 @@ namespace Text_Adventure_Test
 
                         Console.WriteLine("---------------------------------------------------------");
                         Console.WriteLine($"{enemyTarget.name} heals {healAmount} HP!");
-                        Console.WriteLine($"{enemyTarget.health} HP -> {enemyTarget.health + healAmount} HP");
+                        Console.WriteLine($"{enemyTarget.health} HP -> {Math.Min(enemyTarget.maxHealth, enemyTarget.health + healAmount)} HP");
 
                         currentEnemy.HealTeamate(enemyTarget, healAmount);
                     }
@@ -750,6 +793,7 @@ namespace Text_Adventure_Test
 
                     turnOrder++;
                     Console.WriteLine();
+                    Console.ResetColor();
                 }
                 else
                 {
@@ -781,6 +825,128 @@ namespace Text_Adventure_Test
             Thread.Sleep(1000);
         }
 
+        static void WeaponUpgrade()
+        {
+            string input = "";
+            Console.ForegroundColor = ConsoleColor.Yellow;
+            Console.WriteLine("=========================================================");
+            Console.WriteLine("     WEAPON UPGRADES");
+            Console.WriteLine("=========================================================");
+
+            do
+            {
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.WriteLine("1. Upgrade Weapon");
+                Console.WriteLine("2. Obtain New Weapon");
+                Console.WriteLine("Q. Skip");
+                Console.WriteLine("=========================================================");
+                input = Console.ReadLine().Trim().ToLower();
+
+                if (input == "1")
+                {
+                    int chosenWeapon = 0;
+
+                    if (player.weapons.Count > 1)
+                    {
+                        Console.WriteLine("Which weapon would you like to upgrade?");
+                        for (int i = 0; i < player.weapons.Count; i++)
+                        {
+                            Weapon w = player.weapons[i];
+                            string actionTag = w.stage >= w.maxStage ? "OVERCHARGE +10%" : $"Stage {w.stage} -> {w.stage + 1}";
+                            Console.WriteLine($" {i + 1}. {w.name} [{w.GetStageLabel()}] ({actionTag})");
+                        }
+                        chosenWeapon = TextSets.ReadLineToInt(player.weapons, false);
+                    }
+
+                    Weapon playerWeapon = player.weapons[chosenWeapon];
+                    string oldName = playerWeapon.name;
+                    bool wasMaxed = playerWeapon.stage >= playerWeapon.maxStage;
+
+                    playerWeapon.UpgradeStage();
+
+                    Console.ForegroundColor = ConsoleColor.Green;
+                    if (wasMaxed)
+                        Console.WriteLine($"OVERCHARGED {playerWeapon.name} to {playerWeapon.GetStageLabel()} (+10% DMG)!");
+                    else
+                        Console.WriteLine($"Upgraded {oldName} -> {playerWeapon.name} ({playerWeapon.GetStageLabel()})!");
+                    Console.ResetColor();
+                    Thread.Sleep(1200);
+                }
+                else if (input == "2")
+                {
+                    // 1. Filter out weapons the player already owns by weaponId
+                    List<Weapon> availableWeapons = new List<Weapon>();
+                    foreach (Weapon preset in WeaponPresets.GetAllUnlockableWeapons())
+                    {
+                        bool alreadyOwned = false;
+                        foreach (Weapon owned in player.weapons)
+                        {
+                            if (owned.weaponId == preset.weaponId)
+                            {
+                                alreadyOwned = true;
+                                break;
+                            }
+                        }
+                        if (!alreadyOwned)
+                            availableWeapons.Add(preset);
+                    }
+
+                    // Edge case: Player already unlocked every weapon in the pool!
+                    if (availableWeapons.Count == 0)
+                    {
+                        TextSets.WarningText("You already own every weapon! Choose '1' to upgrade an existing weapon.");
+                        TextSets.BackLineTo(0, 3);
+                        continue;
+                    }
+
+                    // 2. Shuffle availableWeapons using Fisher-Yates
+                    for (int i = availableWeapons.Count - 1; i > 0; i--)
+                    {
+                        int swapIndex = rng.Next(i + 1);
+                        Weapon temp = availableWeapons[i];
+                        availableWeapons[i] = availableWeapons[swapIndex];
+                        availableWeapons[swapIndex] = temp;
+                    }
+
+                    // 3. Pick up to 2 random weapons for the draft (safely handles 1 left in pool!)
+                    int draftCount = Math.Min(2, availableWeapons.Count);
+                    List<Weapon> draftChoices = availableWeapons.GetRange(0, draftCount);
+
+                    Console.ForegroundColor = ConsoleColor.Cyan;
+                    Console.WriteLine("Choose 1 of your random weapon drops:");
+                    for (int i = 0; i < draftChoices.Count; i++)
+                    {
+                        Weapon w = draftChoices[i];
+                        Console.WriteLine($" {i + 1}. {w.name}");
+                        foreach (WeaponAttack atk in w.attacks)
+                        {
+                            string cdInfo = atk.cooldownSet > 0 ? $", CD: {atk.cooldownSet}" : "";
+                            Console.WriteLine($"     - {atk.adjective}: {atk.damage} DMG ({atk.type}{cdInfo})");
+                        }
+                    }
+
+                    // 4. Player picks 1 of the 2 drafted weapons
+                    int pick = TextSets.ReadLineToInt(draftChoices, false);
+                    Weapon chosenDrop = draftChoices[pick];
+                    player.AddWeapon(chosenDrop);
+
+                    Console.ForegroundColor = ConsoleColor.Green;
+                    Console.WriteLine($"Obtained {chosenDrop.name}!");
+                    Console.ResetColor();
+                    Thread.Sleep(1500);
+                }
+                else if (input != "q")
+                {
+                    TextSets.WarningText("Invalid choice. Please choose again.");
+                    TextSets.BackLineTo(0, 4);
+                    continue;
+                }
+
+                break;
+            }
+            while (true);
+            TextSets.BackLineTo(0, 0);
+        }
         static void Upgrade()
         {
             string input = "";
@@ -806,16 +972,20 @@ namespace Text_Adventure_Test
 
                 Console.WriteLine($"Current Currency: {FormatCurrency(player.currency)}");
                 Console.WriteLine("=========================================================");
-                Console.WriteLine($"1. Health Upgrade {FormatCurrency(healthUpgradeCosts)}");
+                Console.WriteLine($"1. Health Upgrade {FormatCurrency(healthUpgradeCosts)} \n" +
+                    $"  {player.maxHealth} -> {player.maxHealth + amountGain[0]}");
                 Console.WriteLine(player.shieldPointRange[0] < player.shieldPointRange[1] ?
-                    $"2. Min Shield Point Gain Upgrade {FormatCurrency(minDefenceGainUpgradeCosts)}" :
+                    $"2. Min Shield Point Gain Upgrade {FormatCurrency(minDefenceGainUpgradeCosts)} \n" +
+                    $"  {player.shieldPointRange[0]} -> {player.shieldPointRange[0] + amountGain[1]}" :
                     $"2. Min Shield Point Gain Upgrade (Unavailable)");
-                Console.WriteLine($"3. Max Shield Point Gain Upgrade {FormatCurrency(maxDefenceGainUpgradeCosts)}");
+                Console.WriteLine($"3. Max Shield Point Gain Upgrade {FormatCurrency(maxDefenceGainUpgradeCosts)} \n" +
+                    $"  {player.shieldPointRange[1]} -> {player.shieldPointRange[1] + amountGain[2]}");
 
                 Console.WriteLine("Q. Finish Upgrading");
                 Console.WriteLine("=========================================================");
                 Console.WriteLine("<option>, \"<- place comma\" <amount (-1 for max)>. \"end with dot to skip wait\"");
                 Console.WriteLine("<option> \"if only once\"");
+                Console.WriteLine("\'q\' to quit.");
 
                 Console.ResetColor();
 
@@ -834,8 +1004,13 @@ namespace Text_Adventure_Test
 
                 if (input.StartsWith("1"))
                 {
-                    if (!BuyUpgrade("Health Upgrade", "max health", 20, costMultiplier, amount, amountGain[1], skipSleep, ref upgrades[1], ref player.maxHealth))
+                    int oldMaxHealth = player.maxHealth;
+
+                    if (!BuyUpgrade("Health Upgrade", "max health", 20, costMultiplier, amount, amountGain[0], skipSleep, ref upgrades[0], ref player.maxHealth))
                         continue;
+
+                    double healthRatio = (double)player.maxHealth / oldMaxHealth;
+                    player.health = Math.Min(player.maxHealth, Math.Max(1, Convert.ToInt32(player.health * healthRatio)));
                 }
                 else if (input.StartsWith("2"))
                 {
@@ -848,15 +1023,25 @@ namespace Text_Adventure_Test
                     }
 
                     int maxAllowed = (player.shieldPointRange[1] - player.shieldPointRange[0]) / 5;
-                    if (amount == -1 || amount > maxAllowed)
-                        amount = maxAllowed;
 
-                    if (!BuyUpgrade("Min SP Gain Upgrade", "min SP gain", 500, costMultiplier, amount, amountGain[2], skipSleep, ref upgrades[2], ref player.shieldPointRange[0]))
+                    if (amount == -1)
+                    {
+                        // Calculate max affordable levels using geometric series formula, then cap by maxAllowed!
+                        double currentCost = 500 * Math.Pow(costMultiplier, upgrades[1]);
+                        int affordable = (int)Math.Floor(Math.Log(1 + (player.currency * (costMultiplier - 1)) / currentCost) / Math.Log(costMultiplier));
+                        amount = Math.Min(maxAllowed, Math.Max(1, affordable));
+                    }
+                    else if (amount > maxAllowed)
+                    {
+                        amount = maxAllowed;
+                    }
+
+                    if (!BuyUpgrade("Min SP Gain Upgrade", "min SP gain", 500, costMultiplier, amount, amountGain[1], skipSleep, ref upgrades[1], ref player.shieldPointRange[0]))
                         continue;
                 }
                 else if (input.StartsWith("3"))
                 {
-                    if (!BuyUpgrade("Max SP Gain Upgrade", "max SP gain", 500, costMultiplier, amount, amountGain[3], skipSleep, ref upgrades[3], ref player.shieldPointRange[1]))
+                    if (!BuyUpgrade("Max SP Gain Upgrade", "max SP gain", 500, costMultiplier, amount, amountGain[2], skipSleep, ref upgrades[2], ref player.shieldPointRange[1]))
                         continue;
                 }
                 else if (input != "q")
@@ -935,6 +1120,14 @@ namespace Text_Adventure_Test
                 return false;
             }
 
+            while (amount > 1 && cost > player.currency)
+            {
+                amount--;
+                cost = Convert.ToInt32(baseCost * (
+                    Math.Pow(costMultiplier, upgradeLevel + amount) -
+                    Math.Pow(costMultiplier, upgradeLevel)) / (costMultiplier - 1));
+            }
+
             if (player.currency >= cost)
             {
                 player.currency -= cost;
@@ -942,7 +1135,7 @@ namespace Text_Adventure_Test
                 upgradeLevel += amount;
 
                 Console.ForegroundColor = ConsoleColor.Green;
-                Console.WriteLine($"That costed {FormatCurrency(cost)}!");
+                Console.WriteLine($"That costs {FormatCurrency(cost)}!");
                 Console.WriteLine($"{FormatCurrency(player.currency + cost)} -> {FormatCurrency(player.currency)}");
                 Console.ForegroundColor = ConsoleColor.White;
 
@@ -1006,34 +1199,6 @@ namespace Text_Adventure_Test
         }
     }
 
-    class WeaponAttack
-    {
-        public string adjective;
-        public int damage;
-        public int cooldown;
-        public int cooldownSet;
-        public AttackType type;
-
-        public WeaponAttack(string adjective, int damage, int cooldownSet,  AttackType type)
-        {
-            this.adjective = adjective;
-            this.damage = damage;
-            this.cooldown = 0; // Starts ready to use!
-            this.cooldownSet = cooldownSet;
-            this.type = type;
-        }
-    }
-    class Weapon
-    {
-        public string name;
-        public List<WeaponAttack> attacks;
-
-        public Weapon(string name, List<WeaponAttack> attacks)
-        {
-            this.name = name;
-            this.attacks = attacks;
-        }
-    }
     class PlayerClass : Class
     {
         private static readonly Random rng = new Random();
@@ -1051,17 +1216,20 @@ namespace Text_Adventure_Test
             this.healingRange = healingRange;
         }
 
-        public void AddWeapon(string name, List<WeaponAttack> attacks)
+        public void AddWeapon(Weapon newWeapon)
         {
-            weapons.Add(new Weapon(name, attacks));
+            weapons.Add(newWeapon);
+        }
+
+        public void AddWeapon(string id, string name, List<WeaponAttack> attacks, int stage = 1, int maxStage = 3)
+        {
+            weapons.Add(new Weapon(id, name, attacks, stage, maxStage));
         }
 
         public void Attack(EnemyClass enemy, int finalDamage)
         {
             if (type == "Gambler")
                 finalDamage = rng.Next(-1000, 1000);
-
-            enemy.TakeDamage(finalDamage);
 
             // Display the damage dealt to the enemy, considering shield points and health
             if (enemy.shieldPoints == 0)
@@ -1080,6 +1248,8 @@ namespace Text_Adventure_Test
                         $"{enemy.health + (enemy.shieldPoints - finalDamage)} HP");
                 }
             }
+            enemy.TakeDamage(finalDamage);
+
         }
     }
 
